@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+#
+# Deploy the newest version. Run it on the server:
+#
+#   ~/in-aeternum/bin/deploy
+#
+# Backs up, pulls, rebuilds and checks that the app answers. It stops at the
+# first step that fails.
+
+set -euo pipefail
+
+# The app itself, behind nginx, so a password prompt on the site does not matter.
+URL=${DEPLOY_CHECK_URL:-http://127.0.0.1:3000/}
+
+# All in a function, so bash has read the whole script before `git pull` can change it.
+main() {
+    cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+    bin/backup
+    echo
+    echo "Pulling..."
+    git pull --ff-only
+    echo "Building and starting..."
+    sudo docker compose --env-file docker/.env -f docker/docker-compose.vm.yml up -d --build
+
+    echo "Checking the site..."
+    local status=000
+    for _ in $(seq 30); do
+        status=$(curl -s -o /dev/null -m 10 -w '%{http_code}' "$URL") || true
+        if [ "$status" = 200 ]; then
+            echo
+            echo "Newest version deployed 🥳"
+            return 0
+        fi
+        sleep 2
+    done
+
+    echo "The site did not answer with 200 (last: $status). Look at the logs:" >&2
+    echo "  sudo docker logs --tail 80 wedding-web-prod" >&2
+    return 1
+}
+
+main "$@"
