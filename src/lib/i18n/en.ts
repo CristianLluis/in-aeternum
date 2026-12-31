@@ -19,6 +19,7 @@ export const en = {
         home: 'Home',
         about: 'About',
         ourStory: 'Our Story',
+        travelGuide: 'Travel Guide',
         weddingParty: 'Wedding Party',
         schedule: 'Schedule',
         photos: 'Photos',
@@ -99,6 +100,7 @@ export const en = {
         'our-story': { label: 'Timeline', eyebrow: 'Our Journey' },
         'wedding-party': { label: 'Wedding Party', eyebrow: 'The Crew' },
         schedule: { label: 'Schedule', eyebrow: 'The Day' },
+        'travel-guide': { label: 'Travel Guide', eyebrow: 'Plan Your Trip' },
         photos: { label: 'Photos', eyebrow: 'Gallery' },
         registry: { label: 'Registry', eyebrow: 'Gifts' },
         rsvp: { label: 'RSVP', eyebrow: 'Join Us' },
@@ -116,6 +118,12 @@ export const en = {
         title: 'Our Story',
         subtitle: 'The journey of our love',
         empty: 'No milestones have been added yet.',
+    },
+    travelGuide: {
+        title: 'Travel Guide',
+        heading: 'Our recommendations for you!',
+        empty: 'Details are coming soon.',
+        moreInfo: 'More information',
     },
     registry: {
         title: 'Registry',

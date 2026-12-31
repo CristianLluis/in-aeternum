@@ -1,5 +1,6 @@
 'use client';
 
+import { SHOW_OUR_STORY } from '@/lib/features';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { SiteConfig } from '@/lib/config';
@@ -460,9 +461,11 @@ export default function DashboardPage() {
             <Link href="/admin/photos" className="hover:opacity-75 transition-opacity">
               <Stat label="Photos" value={photos.total} sub={`${photos.hearted} featured ♥`} />
             </Link>
-            <Link href="/admin/timeline" className="hover:opacity-75 transition-opacity">
-              <Stat label="Timeline" value={timeline.milestones} sub="milestones" />
-            </Link>
+            {SHOW_OUR_STORY && (
+              <Link href="/admin/timeline" className="hover:opacity-75 transition-opacity">
+                <Stat label="Timeline" value={timeline.milestones} sub="milestones" />
+              </Link>
+            )}
             <Stat
               label="Pages Live"
               value={wipOff.length}

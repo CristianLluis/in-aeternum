@@ -1,5 +1,6 @@
 'use client';
 
+import { SHOW_OUR_STORY } from '@/lib/features';
 import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Changelog, { UpdatePill } from '@/components/admin/Changelog';
@@ -30,7 +31,7 @@ const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
 type NavIcon =
     | 'dashboard' | 'rsvps'
-    | 'home' | 'cards' | 'about' | 'faqs' | 'story' | 'party' | 'schedule' | 'photos'
+    | 'home' | 'cards' | 'about' | 'faqs' | 'story' | 'party' | 'schedule' | 'travel' | 'photos'
     | 'settings' | 'color' | 'wip' | 'logout' | 'panel' | 'pages';
 
 const ICONS: Record<NavIcon, React.ReactNode> = {
@@ -40,6 +41,7 @@ const ICONS: Record<NavIcon, React.ReactNode> = {
     cards: (<><rect x="3" y="7.5" width="13.5" height="13.5" rx="2" /><path d="M7.5 3.5H19a2 2 0 0 1 2 2V17" /></>),
     about: (<><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.8h.01" /></>),
     faqs: (<><path d="M20.5 12a8.5 8.5 0 0 1-12.4 7.6L3.5 21l1.4-4.6A8.5 8.5 0 1 1 20.5 12Z" /><path d="M9.6 9.6a2.4 2.4 0 1 1 3.2 2.3c-.5.2-.8.6-.8 1.1v.4M12 16h.01" /></>),
+    travel: (<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4Zm0 0v13.5m6-11V20" />),
     story: (<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20Z" />),
     party: (<><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6" /></>),
     schedule: (<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.2 2" /></>),
@@ -99,9 +101,10 @@ const NAV_GROUPS: NavGroup[] = [
             { href: '/admin/nav-cards', label: 'Nav Cards', icon: 'cards' },
             { href: '/admin/about', label: 'About Page', icon: 'about' },
             { href: '/admin/faqs', label: 'Q&A', icon: 'faqs' },
-            { href: '/admin/timeline', label: 'Our Story', icon: 'story' },
+            ...(SHOW_OUR_STORY ? [{ href: '/admin/timeline', label: 'Our Story', icon: 'story' as const }] : []),
             { href: '/admin/wedding-party', label: 'Wedding Party', icon: 'party' },
             { href: '/admin/schedule', label: 'Schedule', icon: 'schedule' },
+            { href: '/admin/travel-guide', label: 'Travel Guide', icon: 'travel' },
             { href: '/admin/photos', label: 'Photos', icon: 'photos' },
         ],
     },

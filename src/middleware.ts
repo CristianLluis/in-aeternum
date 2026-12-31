@@ -1,3 +1,4 @@
+import { SHOW_OUR_STORY } from '@/lib/features';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { isDemoMode } from '@/lib/demo';
@@ -48,7 +49,7 @@ const PUBLIC_WRITE_LIMITS: Record<string, { limit: number; windowMs: number }> =
  * anything that doesn't run JavaScript. The list mirrors `publicPages` on the
  * WIP control page.
  */
-const GATED_PAGES = new Set(['/our-story', '/wedding-party', '/schedule', '/photos', '/rsvp']);
+const GATED_PAGES = new Set(['/our-story', '/wedding-party', '/schedule', '/travel-guide', '/photos', '/rsvp']);
 
 /**
  * The WIP table, fetched from our own API and held for a short while.
@@ -203,6 +204,8 @@ export async function middleware(request: NextRequest) {
         return withRefreshedSession(request, session, NextResponse.next());
     }
 
+    if (pathname === '/our-story' && !SHOW_OUR_STORY) return NextResponse.redirect(new URL('/', request.url));
+
     // Work-in-progress gating for the public pages. Admins see everything.
     if (GATED_PAGES.has(pathname) && !session) {
         const entry = (await wipStatus(request.nextUrl.origin))[pathname];
@@ -246,6 +249,7 @@ export const config = {
         '/our-story',
         '/wedding-party',
         '/schedule',
+        '/travel-guide',
         '/photos',
         '/rsvp',
     ],

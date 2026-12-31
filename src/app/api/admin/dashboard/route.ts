@@ -1,3 +1,4 @@
+import { SHOW_OUR_STORY } from '@/lib/features';
 import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
@@ -63,13 +64,15 @@ export async function GET() {
 
     // WIP toggles
     const wipResult = await client.query(`
-      SELECT page_label, is_wip, is_hidden FROM wip_toggles ORDER BY page_label
-    `);
+      SELECT page_label, is_wip, is_hidden FROM wip_toggles
+      WHERE $1 OR page_path <> '/our-story'
+      ORDER BY page_label
+    `, [SHOW_OUR_STORY]);
 
     // Recent activity feed — assembled from existing timestamps, never fatal.
     let activity: Awaited<ReturnType<typeof buildActivityFeed>> = [];
     try {
-      activity = await buildActivityFeed(client, photos, milestones);
+      activity = await buildActivityFeed(client, photos, SHOW_OUR_STORY ? milestones : []);
     } catch (e) {
       console.error('Dashboard activity feed error:', e);
     }

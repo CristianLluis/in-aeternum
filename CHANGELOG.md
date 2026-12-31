@@ -11,6 +11,16 @@ All notable changes to this project are documented here, newest at the top.
 > renders those three as coloured badges. Bump the patch on every deploy, the minor when
 > asked. Entries predating this convention carry a date but no time.
 
+## v0.10.58 — [Unreleased] Our Story hidden (`main`, 2026-12-31 10:57)
+
+### Changed
+- Our Story (Timeline) is hidden from the guest site and the admin panel. The code and saved entries are still there.
+
+## v0.10.57 — [Unreleased] Travel Guide page (`main`, 2026-12-31 10:50)
+
+### Added
+- A Travel Guide page for guests, with entries made of a heading, text, an optional photo and link, grouped under tabs you create yourself. Links written as `[text](https://…)` in an entry are clickable. It is edited under Pages → Travel Guide and can be hidden under Work in Progress.
+
 ## v0.10.56 — [Unreleased] Hidden pages no longer flash in the menu (`guest-site-only`, 2026-12-31 10:23)
 
 ### Fixed

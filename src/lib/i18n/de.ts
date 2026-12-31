@@ -14,6 +14,7 @@ export const de: Messages = {
         home: 'Start',
         about: 'Über uns',
         ourStory: 'Unsere Geschichte',
+        travelGuide: 'Reiseinfos',
         weddingParty: 'Trauzeugen & Co.',
         schedule: 'Ablauf',
         photos: 'Fotos',
@@ -94,6 +95,7 @@ export const de: Messages = {
         'our-story': { label: 'Unsere Geschichte', eyebrow: 'Unser Weg' },
         'wedding-party': { label: 'Trauzeugen & Co.', eyebrow: 'Unsere Crew' },
         schedule: { label: 'Ablauf', eyebrow: 'Der große Tag' },
+        'travel-guide': { label: 'Reiseinfos', eyebrow: 'Eure Anreise' },
         photos: { label: 'Fotos', eyebrow: 'Galerie' },
         registry: { label: 'Wunschliste', eyebrow: 'Geschenke' },
         rsvp: { label: 'Rückmeldung', eyebrow: 'Seid dabei' },
@@ -111,6 +113,12 @@ export const de: Messages = {
         title: 'Unsere Geschichte',
         subtitle: 'Der Weg unserer Liebe',
         empty: 'Noch keine Meilensteine eingetragen.',
+    },
+    travelGuide: {
+        title: 'Reiseinfos',
+        heading: 'Unsere Empfehlungen für euch!',
+        empty: 'Die Infos folgen bald.',
+        moreInfo: 'Mehr erfahren',
     },
     registry: {
         title: 'Wunschliste',

@@ -1,5 +1,6 @@
 'use client';
 
+import { SHOW_OUR_STORY } from '@/lib/features';
 import { useState, useEffect, useCallback } from 'react';
 import { AutosaveHeader, useAutosave } from '@/components/admin/useAutosave';
 
@@ -213,7 +214,7 @@ export default function AdminColorSettings() {
                                 { key: 'schedule', label: 'Schedule' },
                                 { key: 'photos', label: 'Photos' },
                                 { key: 'rsvp', label: 'RSVP' },
-                            ].map(({ key, label }) => (
+                            ].filter(({ key }) => SHOW_OUR_STORY || key !== 'ourStory').map(({ key, label }) => (
                                 <div key={key}>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
                                     <div className="flex gap-2">

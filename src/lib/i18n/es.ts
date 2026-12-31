@@ -14,6 +14,7 @@ export const es: Messages = {
         home: 'Inicio',
         about: 'Nosotros',
         ourStory: 'Nuestra historia',
+        travelGuide: 'Guía de viaje',
         weddingParty: 'Cortejo nupcial',
         schedule: 'Programa',
         photos: 'Fotos',
@@ -94,6 +95,7 @@ export const es: Messages = {
         'our-story': { label: 'Nuestra historia', eyebrow: 'Nuestro camino' },
         'wedding-party': { label: 'Cortejo nupcial', eyebrow: 'Nuestra gente' },
         schedule: { label: 'Programa', eyebrow: 'El gran día' },
+        'travel-guide': { label: 'Guía de viaje', eyebrow: 'Organiza tu viaje' },
         photos: { label: 'Fotos', eyebrow: 'Galería' },
         registry: { label: 'Regalos', eyebrow: 'Lista de bodas' },
         rsvp: { label: 'Confirmar', eyebrow: 'Acompáñanos' },
@@ -111,6 +113,12 @@ export const es: Messages = {
         title: 'Nuestra historia',
         subtitle: 'El camino de nuestro amor',
         empty: 'Todavía no hay momentos añadidos.',
+    },
+    travelGuide: {
+        title: 'Guía de viaje',
+        heading: '¡Nuestras recomendaciones para ti!',
+        empty: 'Pronto añadiremos los detalles.',
+        moreInfo: 'Más información',
     },
     registry: {
         title: 'Regalos',

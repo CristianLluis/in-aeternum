@@ -46,6 +46,7 @@ postgres_data/
 public/photos/*
 !public/photos/.gitkeep
 public/config/site.json
+public/config/travel-guide.json
 
 # Claude Code
 .claude/settings.local.json

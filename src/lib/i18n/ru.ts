@@ -14,6 +14,7 @@ export const ru: Messages = {
         home: 'Главная',
         about: 'О нас',
         ourStory: 'Наша история',
+        travelGuide: 'Гид для гостей',
         weddingParty: 'Свидетели',
         schedule: 'Программа',
         photos: 'Фото',
@@ -99,6 +100,7 @@ export const ru: Messages = {
         'our-story': { label: 'Наша история', eyebrow: 'Наш путь' },
         'wedding-party': { label: 'Свидетели', eyebrow: 'Наша команда' },
         schedule: { label: 'Программа', eyebrow: 'Главный день' },
+        'travel-guide': { label: 'Гид для гостей', eyebrow: 'Ваша поездка' },
         photos: { label: 'Фото', eyebrow: 'Галерея' },
         registry: { label: 'Подарки', eyebrow: 'Список желаний' },
         rsvp: { label: 'Ответ', eyebrow: 'Будьте с нами' },
@@ -116,6 +118,12 @@ export const ru: Messages = {
         title: 'Наша история',
         subtitle: 'Путь нашей любви',
         empty: 'Пока не добавлено ни одного события.',
+    },
+    travelGuide: {
+        title: 'Гид для гостей',
+        heading: 'Наши рекомендации для вас!',
+        empty: 'Подробности скоро появятся.',
+        moreInfo: 'Подробнее',
     },
     registry: {
         title: 'Подарки',

@@ -1,5 +1,6 @@
 'use client';
 
+import { SHOW_OUR_STORY } from '@/lib/features';
 import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { Drawer } from '@/components/admin/Drawer';
@@ -22,9 +23,10 @@ const PAGE_DEFS: Omit<PageConfig, 'image'>[] = [
   { slug: 'our-story',     label: 'Timeline',      href: '/our-story' },
   { slug: 'wedding-party', label: 'Wedding Party', href: '/wedding-party' },
   { slug: 'schedule',      label: 'Schedule',      href: '/schedule' },
+  { slug: 'travel-guide',  label: 'Travel Guide',  href: '/travel-guide' },
   { slug: 'photos',        label: 'Photos',        href: '/photos' },
   { slug: 'rsvp',          label: 'RSVP',          href: '/rsvp' },
-];
+].filter(p => SHOW_OUR_STORY || p.slug !== 'our-story');
 
 export default function AdminNavCards() {
   const [pages, setPages] = useState<PageConfig[]>(

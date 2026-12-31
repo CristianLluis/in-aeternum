@@ -14,6 +14,7 @@ export const sv: Messages = {
         home: 'Hem',
         about: 'Om oss',
         ourStory: 'Vår historia',
+        travelGuide: 'Reseguide',
         weddingParty: 'Brudfölje',
         schedule: 'Program',
         photos: 'Bilder',
@@ -94,6 +95,7 @@ export const sv: Messages = {
         'our-story': { label: 'Vår historia', eyebrow: 'Vår resa' },
         'wedding-party': { label: 'Brudfölje', eyebrow: 'Vårt gäng' },
         schedule: { label: 'Program', eyebrow: 'Dagen' },
+        'travel-guide': { label: 'Reseguide', eyebrow: 'Planera resan' },
         photos: { label: 'Bilder', eyebrow: 'Galleri' },
         registry: { label: 'Önskelista', eyebrow: 'Presenter' },
         rsvp: { label: 'OSA', eyebrow: 'Var med' },
@@ -111,6 +113,12 @@ export const sv: Messages = {
         title: 'Vår historia',
         subtitle: 'Vår kärleks resa',
         empty: 'Inga milstolpar har lagts till än.',
+    },
+    travelGuide: {
+        title: 'Reseguide',
+        heading: 'Våra tips till dig!',
+        empty: 'Information kommer snart.',
+        moreInfo: 'Mer information',
     },
     registry: {
         title: 'Önskelista',

@@ -1,3 +1,4 @@
+import { SHOW_OUR_STORY } from '@/lib/features';
 import { NextResponse } from 'next/server';
 import { getSiteConfig } from '@/lib/config';
 import pool from '@/lib/db';
@@ -23,6 +24,7 @@ const ALL_PAGES: NavCard[] = [
   { href: '/our-story',     slug: 'our-story',     label: 'Timeline',      eyebrow: 'Our Journey', subtitle: '', image: null },
   { href: '/wedding-party', slug: 'wedding-party', label: 'Wedding Party', eyebrow: 'The Crew',    subtitle: '', image: null },
   { href: '/schedule',      slug: 'schedule',      label: 'Schedule',      eyebrow: 'The Day',     subtitle: '', image: null },
+  { href: '/travel-guide',  slug: 'travel-guide',  label: 'Travel Guide',  eyebrow: 'Plan Your Trip', subtitle: '', image: null },
   { href: '/photos',        slug: 'photos',        label: 'Photos',        eyebrow: 'Gallery',     subtitle: '', image: null },
   { href: '/rsvp',          slug: 'rsvp',          label: 'RSVP',          eyebrow: 'Join Us',     subtitle: '', image: null },
 ];
@@ -59,6 +61,7 @@ export async function GET() {
 
     const cards = ALL_PAGES
       .filter(p => {
+        if (p.slug === 'our-story' && !SHOW_OUR_STORY) return false;
         if (hiddenPaths.has(p.href)) return false;
         return true;
       })

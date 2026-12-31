@@ -1,5 +1,6 @@
 'use client';
 
+import { SHOW_OUR_STORY } from '@/lib/features';
 import { useEffect, useState } from 'react';
 
 interface WipToggle {
@@ -17,9 +18,10 @@ const publicPages = [
   { path: '/our-story', label: 'Timeline' },
   { path: '/wedding-party', label: 'Wedding Party' },
   { path: '/schedule', label: 'Schedule' },
+  { path: '/travel-guide', label: 'Travel Guide' },
   { path: '/photos', label: 'Photos' },
   { path: '/rsvp', label: 'RSVP' },
-];
+].filter(p => SHOW_OUR_STORY || p.path !== '/our-story');
 
 export default function WipControlPage() {
   const [toggles, setToggles] = useState<WipToggle[]>([]);
@@ -183,7 +185,7 @@ export default function WipControlPage() {
               <ul className="text-sm text-gray-700 space-y-1 ml-4">
                 <li>• <strong>Home</strong> - Full homepage</li>
                 <li>• <strong>About</strong> - Only the introduction section (hides Details & FAQ)</li>
-                <li>• <strong>Timeline</strong> - Your story timeline</li>
+                {SHOW_OUR_STORY && <li>• <strong>Timeline</strong> - Your story timeline</li>}
                 <li>• <strong>Photos</strong> - Photo gallery</li>
               </ul>
               <p className="text-sm text-gray-600 mt-3 italic">

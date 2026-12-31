@@ -1,5 +1,6 @@
 'use client';
 
+import { SHOW_OUR_STORY } from '@/lib/features';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useState, useEffect, useRef, CSSProperties, MouseEvent as ReactMouseEvent } from 'react';
@@ -109,9 +110,10 @@ export default function Navigation({
     const allLinks = [
         { href: '/', label: nav.home },
         { href: '/#about', label: nav.about },
-        { href: '/our-story', label: nav.ourStory },
+        ...(SHOW_OUR_STORY ? [{ href: '/our-story', label: nav.ourStory }] : []),
         { href: '/wedding-party', label: nav.weddingParty },
         { href: '/schedule', label: nav.schedule },
+        { href: '/travel-guide', label: nav.travelGuide },
         { href: '/photos', label: nav.photos },
         { href: '/rsvp', label: nav.rsvp },
     ];

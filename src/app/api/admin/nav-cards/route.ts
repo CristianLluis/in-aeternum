@@ -8,7 +8,7 @@ const NAV_CARDS_DIR = path.join(PHOTOS_DIR, 'nav-cards');
 
 // The pages the public /api/nav-cards route actually renders. 'about' used to
 // be accepted here but had no card, so an upload for it went nowhere.
-const VALID_SLUGS = ['our-story', 'wedding-party', 'schedule', 'photos', 'rsvp'];
+const VALID_SLUGS = ['our-story', 'wedding-party', 'schedule', 'travel-guide', 'photos', 'rsvp'];
 
 function removeOldVariants(slug: string, keep: string) {
   for (const oldExt of IMAGE_EXTENSIONS) {
