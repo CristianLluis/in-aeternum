@@ -67,20 +67,24 @@ const WIP_TTL_MS = 15_000;
 /** A hung lookup must not hang every public page with it. */
 const WIP_TIMEOUT_MS = 2_000;
 
-async function wipStatus(origin: string): Promise<WipMap> {
+async function wipStatus(): Promise<WipMap> {
     const now = Date.now();
     if (wipCache && now - wipCache.at < WIP_TTL_MS) return wipCache.value;
     // Page views arriving together share one lookup rather than each sending their own.
     wipInFlight ??= (async () => {
         try {
-            const res = await fetch(`${origin}/api/wip-status`, {
+            // The app asks itself directly over plain HTTP. The request's own
+            // origin says `https` behind a proxy that ends TLS, which this
+            // server does not speak, and every page then showed as open.
+            const res = await fetch(`http://127.0.0.1:${process.env.PORT || 3000}/api/wip-status`, {
                 cache: 'no-store',
                 signal: AbortSignal.timeout(WIP_TIMEOUT_MS),
             });
             const value = res.ok ? ((await res.json()) as WipMap) : {};
             wipCache = { at: Date.now(), value };
             return value;
-        } catch {
+        } catch (error) {
+            console.error('Could not read the page status; Work in Progress is not being applied:', error);
             return wipCache?.value ?? {};
         } finally {
             wipInFlight = null;
@@ -208,7 +212,7 @@ export async function middleware(request: NextRequest) {
 
     // Work-in-progress gating for the public pages. Admins see everything.
     if (GATED_PAGES.has(pathname) && !session) {
-        const entry = (await wipStatus(request.nextUrl.origin))[pathname];
+        const entry = (await wipStatus())[pathname];
         if (entry?.is_hidden) return NextResponse.redirect(new URL('/', request.url));
         if (entry?.is_wip) return NextResponse.redirect(new URL('/work-in-progress', request.url));
     }
