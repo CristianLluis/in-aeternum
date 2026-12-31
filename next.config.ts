@@ -62,7 +62,7 @@ const nextConfig: NextConfig = {
               "object-src 'none'",
               "base-uri 'self'",
               "form-action 'self'",
-            ].join(" "),
+            ].join("; "),
           },
         ],
       },
