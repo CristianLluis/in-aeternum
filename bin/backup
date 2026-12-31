@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+#
+# Back up the live site into one zip: the database, the texts and settings, and
+# the photos. Run it on the server, from anywhere:
+#
+#   ~/in-aeternum/bin/backup              # writes to ~/backups
+#   ~/in-aeternum/bin/backup /some/dir    # writes there instead
+#
+# The zip holds guests' names and addresses. Keep it private.
+
+set -euo pipefail
+umask 077
+
+WEB=${WEB_CONTAINER:-wedding-web-prod}
+DB=${DB_CONTAINER:-wedding-db-prod}
+dest=${1:-$HOME/backups}
+
+docker=(docker)
+docker info >/dev/null 2>&1 || docker=(sudo docker)
+
+name="wedding-backup-$(date +%F-%H%M%S)"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/$name" "$dest"
+
+echo "Database..."
+"${docker[@]}" exec "$DB" sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > "$work/$name/database.sql"
+tail -n 10 "$work/$name/database.sql" | grep -q 'PostgreSQL database dump complete' ||
+    { echo "The database dump is incomplete; no backup was written." >&2; exit 1; }
+
+echo "Texts, settings and photos..."
+"${docker[@]}" exec "$WEB" tar -C /app/public -cf - config photos | tar -xf - -C "$work/$name"
+
+echo "Zipping..."
+# Python's zip module, because `zip` itself is not installed on a plain Debian.
+(cd "$work" && python3 -m zipfile -c "$name.zip" "$name")
+mv "$work/$name.zip" "$dest/"
+
+# The address this SSH session reached the server on, so it is not written into the repo.
+read -r _ _ ip _ <<<"${SSH_CONNECTION:-}" || true
+[ -n "${ip:-}" ] || ip=$(hostname -I 2>/dev/null | awk '{print $1}') || true
+from=$(cd "$dest" && pwd)
+[[ $from == "$HOME"/* ]] && from="~${from#"$HOME"}"
+
+echo
+echo "Backup done! 🎉  $dest/$name.zip ($(du -h "$dest/$name.zip" | cut -f1))"
+echo "Run this on your Mac to download it from the server:"
+echo
+echo "  scp '$(id -un)@${ip:-<server-ip>}:$from/*.zip' ~/Downloads/"
