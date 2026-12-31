@@ -318,11 +318,6 @@ export const en = {
         yes: 'Yes',
         no: 'No',
     },
-    offline: {
-        offline: 'You’re offline · showing the copy saved on this device',
-        updated: 'This page has been updated',
-        refresh: 'Refresh',
-    },
     meta: {
         ourWedding: 'Our Wedding',
         title: '{couple} | The Wedding',

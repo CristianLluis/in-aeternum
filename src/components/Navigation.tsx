@@ -25,6 +25,9 @@ interface NavigationProps {
      * nav lists, and a visitor should see the site as a guest sees it.
      */
     isDemo?: boolean;
+    basicMode?: boolean;
+    /** Pages marked Hidden under Work in Progress. */
+    hiddenPaths?: string[];
 }
 
 export default function Navigation({
@@ -34,12 +37,11 @@ export default function Navigation({
     weddingLogo = '',
     isAdmin = false,
     isDemo = false,
+    basicMode = false,
+    hiddenPaths = [],
 }: NavigationProps) {
     const i18n = useI18n();
     const [isOpen, setIsOpen]       = useState(false);
-    const [basicMode, setBasicMode] = useState(false);
-    const [registryEnabled, setReg] = useState(false);
-    const [hiddenPaths, setHidden]  = useState<Set<string>>(new Set());
     const [scrolled, setScrolled]   = useState(false);
     const [pillWidth, setPillWidth] = useState(0);
     const logoRef  = useRef<HTMLDivElement>(null);
@@ -49,20 +51,6 @@ export default function Navigation({
 
     // All pages: full banner at top, island when scrolled.
     const island = scrolled;
-
-    useEffect(() => {
-        fetch('/api/admin/site-config')
-            .then(r => r.json())
-            .then(d => { setBasicMode(d.basicMode || false); setReg(d.registry?.enabled || false); })
-            .catch(() => {});
-        if (!isAdmin) {
-            fetch('/api/wip-status')
-                .then(r => r.json())
-                .then((d: Record<string, { is_hidden: boolean }>) =>
-                    setHidden(new Set(Object.entries(d).filter(([, v]) => v.is_hidden).map(([k]) => k))))
-                .catch(() => {});
-        }
-    }, [isAdmin]);
 
     // Listen for scroll changes
     useEffect(() => {
@@ -125,15 +113,15 @@ export default function Navigation({
         { href: '/wedding-party', label: nav.weddingParty },
         { href: '/schedule', label: nav.schedule },
         { href: '/photos', label: nav.photos },
-        { href: '/registry', label: nav.registry },
         { href: '/rsvp', label: nav.rsvp },
     ];
     const basicModePages = ['/', '/#about', '/our-story', '/photos'];
     const links = (basicMode && !isAdmin
         ? allLinks.filter(l => basicModePages.includes(l.href))
         : allLinks
-    ).filter(l => l.href !== '/registry' || registryEnabled || isAdmin)
-     .filter(l => isAdmin || !hiddenPaths.has(l.href));
+    )
+     // About is a section of the home page, but Work in Progress saves it as `/about`.
+     .filter(l => isAdmin || !hiddenPaths.includes(l.href === '/#about' ? '/about' : l.href));
 
     // Nav link click side-effects.
     //  • Home            → reset the hero back to the full slideshow

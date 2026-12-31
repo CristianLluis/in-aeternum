@@ -309,11 +309,6 @@ export const sv: Messages = {
         yes: 'Ja',
         no: 'Nej',
     },
-    offline: {
-        offline: 'Offline · visar kopian som sparats på enheten',
-        updated: 'Sidan har uppdaterats',
-        refresh: 'Uppdatera',
-    },
     meta: {
         ourWedding: 'Vårt bröllop',
         title: '{couple} | Bröllopet',

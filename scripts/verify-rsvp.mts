@@ -6,15 +6,12 @@
  * - the couple's own questions: what a stored question may look like, which are
  *   asked, what counts as an answer, keeping answers the form did not show,
  *   required questions, the tallies the Questions tab draws
- * - the entrée counts the seating export prints from the meal question
  * - folding a typed name, so "Noren" finds "Norén"
  */
 import {
     QUESTION_TEMPLATES, askedQuestions, cleanAnswer, cleanAnswers, cleanQuestions, formatAnswer,
     mealQuestion, missingRequired, tallyQuestion, type Respondent, type RsvpQuestion,
 } from '../src/lib/rsvpQuestions';
-import { mealParts, mealTally, tallyParts, tally, csvHeaders, csvRows, DEFAULT_EXPORT_OPTIONS } from '../src/lib/seatingExport';
-import type { SeatingExportData } from '../src/lib/seatingExport';
 import { foldName } from '../src/lib/names';
 
 let failures = 0;
@@ -131,43 +128,6 @@ console.log('\nStarting points');
         cleanQuestions(made).length === made.length, `${cleanQuestions(made).length}/${made.length}`);
     check('templates make fresh ids every time', QUESTION_TEMPLATES[0].make().id !== QUESTION_TEMPLATES[0].make().id);
     check('the entrée template is the meal', made.find(q => q.meal)?.type === 'choice');
-}
-
-console.log('\nEntrées on the seating export');
-{
-    const dishes = ['Fish', 'Beef', 'Risotto'];
-    const people = [
-        { diet: [], meal: 'Fish' }, { diet: [], meal: 'Fish' }, { diet: ['VEG'] as never[], meal: 'Risotto' },
-        { diet: [], meal: null }, { diet: ['KID'] as never[], meal: null }, { diet: ['NOM'] as never[], meal: 'Beef' },
-        { diet: [], meal: 'A dish since removed' },
-    ];
-    const m = mealTally(people, dishes);
-    check('plates are counted by dish, in the menu’s order',
-        m.dishes.map(d => `${d.label}:${d.count}`).join() === 'Fish:2,Beef:0,Risotto:1', JSON.stringify(m));
-    check('a kids’ meal and not eating are neither a dish nor waiting', m.unchosen === 2);
-    check('a removed dish is waiting for a choice', mealTally([{ diet: [], meal: 'Gone' }], dishes).unchosen === 1);
-    check('the line leaves zeroes out', mealParts(m).join() === '2 fish,1 risotto,2 no choice yet', mealParts(m).join());
-    const parts = tallyParts(tally(people), 8, 'seated', m);
-    check('with a menu, the dishes follow the headcount', parts[1] === '2 fish', parts.join(' | '));
-    check('…and the last bucket is no longer “chicken”', parts[parts.length - 1].endsWith('no restriction'), parts.join(' | '));
-    check('without a menu it still says chicken', tallyParts(tally(people)).at(-1)!.endsWith('chicken'));
-
-    const data = {
-        title: 'T', date: null, venue: null, room: null, vendors: [], unseated: [],
-        meal: { question: 'Which entrée?', dishes },
-        tables: [{ id: 1, name: 'One', table_type: 'round', seat_count: 4, x: 0, y: 0, people: [
-            { name: 'Ann', seat: 1, table_name: 'One', household: 'A', side: null, rsvp_status: 'attending', diet: [], note: '', meal: 'Fish' },
-            { name: 'Kid', seat: 2, table_name: 'One', household: 'A', side: null, rsvp_status: 'attending', diet: ['KID'], note: '', meal: null },
-        ] }],
-    } as SeatingExportData;
-    const opts = { ...DEFAULT_EXPORT_OPTIONS, format: 'csv' as const };
-    const headers = csvHeaders(opts);
-    const col = headers.indexOf('Entrée');
-    const rows = csvRows(data, opts);
-    check('the spreadsheet has an Entrée column', col > 0);
-    check('…with the dish, or “Kids meal”', rows[0][col] === 'Fish' && rows[1][col] === 'Kids meal', JSON.stringify(rows));
-    check('…and none when there is no menu', !csvHeaders({ ...opts, meals: false }).includes('Entrée'));
-    check('every row is as wide as the header', rows.every(r => r.length === headers.length));
 }
 
 console.log('\nFolding names for lookup');

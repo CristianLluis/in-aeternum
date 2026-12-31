@@ -24,7 +24,6 @@ const ALL_PAGES: NavCard[] = [
   { href: '/wedding-party', slug: 'wedding-party', label: 'Wedding Party', eyebrow: 'The Crew',    subtitle: '', image: null },
   { href: '/schedule',      slug: 'schedule',      label: 'Schedule',      eyebrow: 'The Day',     subtitle: '', image: null },
   { href: '/photos',        slug: 'photos',        label: 'Photos',        eyebrow: 'Gallery',     subtitle: '', image: null },
-  { href: '/registry',      slug: 'registry',      label: 'Registry',      eyebrow: 'Gifts',       subtitle: '', image: null },
   { href: '/rsvp',          slug: 'rsvp',          label: 'RSVP',          eyebrow: 'Join Us',     subtitle: '', image: null },
 ];
 
@@ -51,7 +50,6 @@ export async function GET() {
       'wedding-party': config.weddingPartySubtitle  || '',
       'schedule':      config.scheduleSubtitle      || '',
       'photos':        config.photosSubtitle        || '',
-      'registry':      config.registryPageSubtitle  || '',
       'rsvp':          config.rsvpSubtitle          || '',
     };
 
@@ -62,7 +60,6 @@ export async function GET() {
     const cards = ALL_PAGES
       .filter(p => {
         if (hiddenPaths.has(p.href)) return false;
-        if (p.slug === 'registry' && !config.registry?.enabled) return false;
         return true;
       })
       .map(p => ({

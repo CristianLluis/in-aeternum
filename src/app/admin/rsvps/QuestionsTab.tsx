@@ -334,7 +334,7 @@ function QuestionCard({
                                 label="This is the meal"
                                 hint={mealTakenElsewhere
                                     ? 'Moves the kitchen counts here from your other meal question.'
-                                    : 'Counts each dish per table in the seating chart’s kitchen export.'} />
+                                    : 'Marks this as the meal choice.'} />
                         )}
                         {q.scope === 'household' && (
                             <Toggle checked={q.onlyIfAttending !== false} onChange={only => onChange({ onlyIfAttending: only })}

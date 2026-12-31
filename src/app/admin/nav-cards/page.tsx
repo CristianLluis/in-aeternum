@@ -23,7 +23,6 @@ const PAGE_DEFS: Omit<PageConfig, 'image'>[] = [
   { slug: 'wedding-party', label: 'Wedding Party', href: '/wedding-party' },
   { slug: 'schedule',      label: 'Schedule',      href: '/schedule' },
   { slug: 'photos',        label: 'Photos',        href: '/photos' },
-  { slug: 'registry',      label: 'Registry',      href: '/registry' },
   { slug: 'rsvp',          label: 'RSVP',          href: '/rsvp' },
 ];
 

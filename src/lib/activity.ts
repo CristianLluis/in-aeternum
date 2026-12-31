@@ -3,8 +3,7 @@
  *
  * There is no audit log table — and adding one would only start recording from
  * the day it ships. Instead the feed is assembled from the timestamps the data
- * already carries: RSVP submissions, guest-list additions, logged gifts,
- * finance payments and receipts, photo uploads, timeline milestones. That gives
+ * already carries: RSVP submissions, guest-list additions, photo uploads, timeline milestones. That gives
  * a full history on the very first load, at the cost of only surfacing events
  * that left a dated row behind (edits and deletions are invisible).
  */
@@ -15,10 +14,6 @@ export type ActivityKind =
     | 'rsvp-no'
     | 'rsvp-update'
     | 'guest'
-    | 'gift'
-    | 'payment'
-    | 'receipt'
-    | 'schedule'
     | 'photo'
     | 'milestone';
 
@@ -68,27 +63,6 @@ function isoFromEpochId(id: unknown): string | null {
     // Anything below 2001 is a hand-written id, not a millisecond timestamp.
     if (!Number.isFinite(n) || n < 1_000_000_000_000) return null;
     return new Date(n).toISOString();
-}
-
-/**
- * "Aug 15, 2026" from a DATE column. node-postgres hands DATE back as a Date at
- * local midnight, so read the local components — toISOString() would shift the
- * day backwards for anyone west of UTC.
- */
-function dateLabel(value: unknown): string | null {
-    if (!value) return null;
-    // lib/db returns DATE columns as `YYYY-MM-DD`; build the Date from parts so
-    // it can never be read as UTC midnight and rendered a day early.
-    const text = value instanceof Date ? value.toISOString().slice(0, 10) : String(value).slice(0, 10);
-    const [y, m, d] = text.split('-').map(Number);
-    if (!y || !m || !d) return null;
-    return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-}
-
-function money(value: unknown): string {
-    const n = Number(value);
-    if (!Number.isFinite(n)) return '$0';
-    return `$${n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 }
 
 export async function buildActivityFeed(
@@ -160,103 +134,6 @@ export async function buildActivityFeed(
             detail: [side, `party of ${size}`].filter(Boolean).join(' · '),
             at,
             href: '/admin/rsvps',
-        });
-    }
-
-    // ── Gifts logged against the registry / gift fund ─────────────────────────
-    const donations = await safeRows<{
-        id: number; guest_name: string; amount: number | null;
-        gift: string | null; fund_item_title: string | null; created_at: Date;
-    }>(client, `
-        SELECT id, guest_name, amount::float8 AS amount, gift, fund_item_title, created_at
-        FROM donations
-        ORDER BY created_at DESC
-        LIMIT ${SOURCE_LIMIT}
-    `);
-    for (const d of donations) {
-        const at = iso(d.created_at);
-        if (!at) continue;
-        const hasCash = Number(d.amount) > 0;
-        push({
-            id: `donation-${d.id}`,
-            kind: 'gift',
-            title: hasCash
-                ? `${money(d.amount)} gift from ${d.guest_name}`
-                : `Gift from ${d.guest_name}`,
-            detail: [d.gift, d.fund_item_title].filter(Boolean).join(' · ') || undefined,
-            at,
-            href: '/admin/registry',
-        });
-    }
-
-    // ── Finance: money out ────────────────────────────────────────────────────
-    const purchases = await safeRows<{
-        id: number; description: string; amount: number; payer: string | null; created_at: Date;
-    }>(client, `
-        SELECT p.id, p.description, p.amount::float8 AS amount,
-               p.created_at, y.name AS payer
-        FROM finance_purchases p
-        LEFT JOIN finance_payers y ON y.id = p.payer_id
-        WHERE p.archived IS NOT TRUE
-        ORDER BY p.created_at DESC
-        LIMIT ${SOURCE_LIMIT}
-    `);
-    for (const p of purchases) {
-        const at = iso(p.created_at);
-        if (!at) continue;
-        push({
-            id: `purchase-${p.id}`,
-            kind: 'payment',
-            title: `${money(p.amount)} paid — ${p.description}`,
-            detail: p.payer ? `by ${p.payer}` : undefined,
-            at,
-            href: '/admin/finances',
-        });
-    }
-
-    // ── Finance: money in ─────────────────────────────────────────────────────
-    const receipts = await safeRows<{
-        id: number; amount: number; contributor: string | null; created_at: Date;
-    }>(client, `
-        SELECT r.id, r.amount::float8 AS amount, r.created_at, c.name AS contributor
-        FROM finance_receipts r
-        LEFT JOIN finance_contributors c ON c.id = r.contributor_id
-        ORDER BY r.created_at DESC
-        LIMIT ${SOURCE_LIMIT}
-    `);
-    for (const r of receipts) {
-        const at = iso(r.created_at);
-        if (!at) continue;
-        push({
-            id: `receipt-${r.id}`,
-            kind: 'receipt',
-            title: `${money(r.amount)} received${r.contributor ? ` from ${r.contributor}` : ''}`,
-            detail: 'gift money',
-            at,
-            href: '/admin/finances',
-        });
-    }
-
-    // ── Finance: payments put on the schedule ─────────────────────────────────
-    const scheduled = await safeRows<{
-        id: number; label: string; amount: number; due_on: Date | null; created_at: Date;
-    }>(client, `
-        SELECT id, label, amount::float8 AS amount, due_on, created_at
-        FROM finance_schedule
-        ORDER BY created_at DESC
-        LIMIT ${SOURCE_LIMIT}
-    `);
-    for (const s of scheduled) {
-        const at = iso(s.created_at);
-        if (!at) continue;
-        const due = dateLabel(s.due_on);
-        push({
-            id: `schedule-${s.id}`,
-            kind: 'schedule',
-            title: `${money(s.amount)} scheduled — ${s.label}`,
-            detail: due ? `due ${due}` : undefined,
-            at,
-            href: '/admin/finances',
         });
     }
 

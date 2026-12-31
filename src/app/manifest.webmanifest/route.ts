@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
         // iOS truncates the Home Screen label around 12 characters anyway.
         short_name: isAdmin ? 'Admin' : (couple ?? 'Our Wedding'),
         description: isAdmin
-            ? 'Manage RSVPs, finances, photos and page content.'
+            ? 'Manage RSVPs, photos and page content.'
             : (config.weddingDate
                 ? `Join us in celebrating our wedding on ${config.weddingDate}.`
                 : 'Our wedding website.'),

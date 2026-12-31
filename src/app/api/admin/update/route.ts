@@ -6,10 +6,6 @@ import {
 
 /**
  * Whether a newer version exists, and the button that installs it.
- *
- * Network-only in the offline worker (`routeFor` in public/sw.js) — "am I up
- * to date" answered from a saved copy would be a lie — and its writes are in
- * NOT_QUEUED: an update pressed offline has nothing to retry later.
  */
 export async function GET(request: Request) {
     try {

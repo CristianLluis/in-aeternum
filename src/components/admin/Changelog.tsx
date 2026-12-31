@@ -14,10 +14,18 @@ const SEEN_KEY = 'admin.changelog.seen';
  */
 let latestProbe: Promise<string | null> | null = null;
 
+/**
+ * Hidden in this copy (v0.10.54): an update would come from the original project
+ * and bring back the removed features. Set to true to show the "Update
+ * available" label and Settings → Updates again.
+ */
+export const SHOW_UPDATES: boolean = false;
+
 /** Same idea for the update check: one request per page for both copies. */
 let updateProbe: Promise<string | null> | null = null;
 
 function probeUpdate(): Promise<string | null> {
+    if (!SHOW_UPDATES) return Promise.resolve(null);
     updateProbe ??= fetch('/api/admin/update', { cache: 'no-store' })
         .then((res) => (res.ok ? res.json() : null))
         .then((body) => (body?.available ? body.latest ?? null : null))

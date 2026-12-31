@@ -28,8 +28,7 @@ const nextConfig: NextConfig = {
    * preload list, and the directive promises what would be checked if it were).
    * `nosniff` stops a browser from re-interpreting a response as a different
    * type. `X-Frame-Options: SAMEORIGIN` says no other site may frame this
-   * one — the clickjacking vector closes with one token — while the site's own
-   * offline save pass still can.
+   * one — the clickjacking vector closes with one token.
    *
    * The content policy ships in *report-only* mode on purpose: it lists
    * exactly what the site loads (itself, plus the three tile servers the
@@ -48,9 +47,6 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
           { key: "X-Content-Type-Options", value: "nosniff" },
-          // SAMEORIGIN, not DENY: the offline save pass opens every page in a
-          // hidden frame of the site itself, and DENY blocked that too — from
-          // v0.10.9 to v0.10.20 pages were saved without their data.
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           {

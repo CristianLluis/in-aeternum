@@ -147,7 +147,7 @@ export default function VendorsTab() {
                             : `${vendors.length} vendor${vendors.length === 1 ? '' : 's'} · ${fed.length} eating`}
                         {' · '}
                         <span className="text-gray-400">
-                            They take no chairs — turn on “Vendors” when you export the seating chart.
+                            Vendors are not counted as guests.
                         </span>
                     </p>
                 </div>
@@ -332,7 +332,7 @@ export default function VendorsTab() {
                                 <span className="text-sm text-gray-700">
                                     Needs a meal
                                     <span className="block text-xs text-gray-400">
-                                        Only these count toward the vendor plates on the seating export.
+                                        Only these count toward vendor meals.
                                     </span>
                                 </span>
                             </label>

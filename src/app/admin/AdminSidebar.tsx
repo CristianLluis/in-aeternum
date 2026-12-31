@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Changelog, { UpdatePill } from '@/components/admin/Changelog';
-import OfflineStatus from '@/components/offline/OfflineStatus';
 import { chooseNavLayout, DENSITY, GROUP_GAP, type NavGroupShape, type NavLayout } from '@/lib/adminNavLayout';
 
 /*
@@ -30,16 +29,13 @@ const COLLAPSED_KEY = 'admin-nav-collapsed';
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
 type NavIcon =
-    | 'dashboard' | 'rsvps' | 'finances' | 'seating' | 'honeymoon'
-    | 'home' | 'cards' | 'about' | 'faqs' | 'story' | 'party' | 'schedule' | 'photos' | 'registry'
+    | 'dashboard' | 'rsvps'
+    | 'home' | 'cards' | 'about' | 'faqs' | 'story' | 'party' | 'schedule' | 'photos'
     | 'settings' | 'color' | 'wip' | 'logout' | 'panel' | 'pages';
 
 const ICONS: Record<NavIcon, React.ReactNode> = {
     dashboard: (<><path d="M3.5 10.5 12 3.5l8.5 7" /><path d="M5.5 9v11h13V9" /><path d="M10 20v-5.5h4V20" /></>),
     rsvps: (<><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m3.5 7.5 8.5 6 8.5-6" /></>),
-    finances: (<><rect x="3" y="6" width="18" height="14" rx="2.5" /><path d="M3 10.5h18M15.5 15h2.5" /><path d="M6 6V5a2 2 0 0 1 2-2h9" /></>),
-    seating: (<><path d="M7 3.5h10v8H7z" /><path d="M5 11.5h14M7 11.5V21M17 11.5V21M7 16.5h10" /></>),
-    honeymoon: (<path d="M10.2 13.8 4 12.2l-1.2 1.2 5 2.6 2.6 5 1.2-1.2-1.6-6.2 4.6-4.6 3.6 6.9 1.4-1.4-1.3-8.7 2.2-2.2a1.8 1.8 0 0 0-2.5-2.5l-2.2 2.2-8.7-1.3L3.7 5.2l6.9 3.6-4.6 4.6" />),
     home: (<><rect x="3" y="3.5" width="18" height="17" rx="2.5" /><path d="M3 9h18M9 20.5V9" /></>),
     cards: (<><rect x="3" y="7.5" width="13.5" height="13.5" rx="2" /><path d="M7.5 3.5H19a2 2 0 0 1 2 2V17" /></>),
     about: (<><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.8h.01" /></>),
@@ -48,7 +44,6 @@ const ICONS: Record<NavIcon, React.ReactNode> = {
     party: (<><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6" /></>),
     schedule: (<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.2 2" /></>),
     photos: (<><rect x="3" y="4" width="18" height="16" rx="2.5" /><circle cx="9" cy="9.5" r="1.8" /><path d="m21 15.5-5-5L6.5 20" /></>),
-    registry: (<><rect x="3" y="8" width="18" height="4.5" rx="1.2" /><path d="M5 12.5V20h14v-7.5M12 8v12" /><path d="M12 8S10.5 3.6 8 4.3C6 4.9 6.6 8 9 8M12 8s1.5-4.4 4-3.7c2 .6 1.4 3.7-1 3.7" /></>),
     settings: (<><circle cx="12" cy="12" r="3" /><path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6" /></>),
     color: (<><path d="M12 3a9 9 0 0 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.3-1-1.6-1-2.8 0-1 .8-1.5 1.8-1.5H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3Z" /><circle cx="7.5" cy="11" r="1" /><circle cx="10" cy="7" r="1" /><circle cx="15" cy="7.5" r="1" /></>),
     wip: (<><path d="M9.5 4h5l4 16h-13l4-16Z" /><path d="M8 10.5h8M7 15.5h10M3.5 20h17" /></>),
@@ -67,8 +62,8 @@ function NavGlyph({ name, className = 'size-5' }: { name: NavIcon; className?: s
 }
 
 // Grouped by what you're actually doing, because a flat list of sixteen
-// gave no clue that Finances and Seating are the same kind of job as RSVPs
-// while Colour and WIP are not.
+// gave no clue that running the guest list is a different job from editing pages,
+// or that Colour and WIP are not.
 interface NavItem { href: string; label: string; icon: NavIcon }
 interface NavGroup {
     id: string;
@@ -90,9 +85,6 @@ const NAV_GROUPS: NavGroup[] = [
         pinned: true,
         items: [
             { href: '/admin/rsvps', label: 'RSVPs', icon: 'rsvps' },
-            { href: '/admin/finances', label: 'Finances', icon: 'finances' },
-            { href: '/admin/seating', label: 'Seating Chart', icon: 'seating' },
-            { href: '/admin/honeymoon', label: 'Honeymoon', icon: 'honeymoon' },
         ],
     },
     {
@@ -111,7 +103,6 @@ const NAV_GROUPS: NavGroup[] = [
             { href: '/admin/wedding-party', label: 'Wedding Party', icon: 'party' },
             { href: '/admin/schedule', label: 'Schedule', icon: 'schedule' },
             { href: '/admin/photos', label: 'Photos', icon: 'photos' },
-            { href: '/admin/registry', label: 'Registry', icon: 'registry' },
         ],
     },
     {
@@ -496,10 +487,6 @@ export default function AdminSidebar({ pathname, open, onClose, onLogout }: {
                 </div>
 
                 <div className="shrink-0 space-y-2 border-t border-gray-200 p-3">
-                    {/* The sync status needs words; collapsed, it waits for the menu to open. */}
-                    <div className={collapsed ? 'md:hidden' : ''}>
-                        <OfflineStatus />
-                    </div>
                     {/* Shown on the rail too, unlike the version: see UpdatePill. */}
                     <UpdatePill variant="row" compact={collapsed} />
                     <div className="flex items-center gap-2">

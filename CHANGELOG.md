@@ -11,6 +11,33 @@ All notable changes to this project are documented here, newest at the top.
 > renders those three as coloured badges. Bump the patch on every deploy, the minor when
 > asked. Entries predating this convention carry a date but no time.
 
+## v0.10.56 — [Unreleased] Hidden pages no longer flash in the menu (`guest-site-only`, 2026-12-31 10:23)
+
+### Fixed
+- The menu is complete and correct when the page first appears, instead of showing hidden links for a moment.
+
+## v0.10.55 — [Unreleased] Hiding About removes it from the menu (`guest-site-only`, 2026-12-31 10:22)
+
+### Fixed
+- Marking About as Hidden now removes its link from the navigation.
+
+## v0.10.54 — [Unreleased] Updates hidden in the admin panel (`guest-site-only`, 2026-12-29 10:57)
+
+### Changed
+- The "Update available" label and Settings → Updates are hidden. The code is still there.
+
+## v0.10.53 — [Unreleased] A guest website only (`guest-site-only`, 2026-12-29 10:44)
+
+### Changed
+- **The site is a wedding information page with RSVP.** Finances, Seating Chart, Honeymoon and the gift Registry are gone, from the admin panel and from the public site. So are the gift column on the guest list and the demo seeding.
+- Data already in the database is left as it is.
+
+## v0.10.52 — [Unreleased] Offline mode removed (`remove-offline-mode`, 2026-12-29 10:38)
+
+### Changed
+- **The site needs a connection, like an ordinary website.** Pages, travel documents and photos are no longer saved on the device, and admin edits made without a connection are no longer queued. Browsers that saved a copy remove it on their next visit.
+- The offline code and its checks are gone. Downloading the honeymoon as a single HTML file still works.
+
 ## v0.10.51 — [Released] The admin menu fits the screen (`main`, 2026-11-07 15:14)
 
 ### Changed

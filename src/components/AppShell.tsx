@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation';
 import Navigation from './Navigation';
 import ConditionalFooter from './ConditionalFooter';
 import HeartBurst from './HeartBurst';
-import OfflineManager from './offline/OfflineManager';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -16,6 +15,8 @@ interface AppShellProps {
   isAdmin: boolean;
   /** The demo instance: the admin button is always offered, and there is a banner. */
   isDemo?: boolean;
+  basicMode: boolean;
+  hiddenPaths: string[];
   weddingDate?: string;
   weddingLocation?: string;
   footerHeroImage?: string;
@@ -30,6 +31,8 @@ export default function AppShell({
   weddingLogo,
   isAdmin,
   isDemo = false,
+  basicMode,
+  hiddenPaths,
   weddingDate,
   weddingLocation,
   footerHeroImage,
@@ -53,7 +56,6 @@ export default function AppShell({
             The wrapper is the handle full-screen mode hides by — see
             `.admin-fullscreen` in globals.css. Everything Navigation
             draws is `position: fixed`, so a plain wrapper costs no layout. */}
-        <OfflineManager />
         <div data-site-nav>
           <Navigation
             brideName={brideName}
@@ -62,6 +64,8 @@ export default function AppShell({
             weddingLogo={weddingLogo}
             isAdmin={isAdmin}
             isDemo={isDemo}
+            basicMode={basicMode}
+            hiddenPaths={hiddenPaths}
           />
         </div>
         {/*
@@ -95,8 +99,9 @@ export default function AppShell({
         weddingLogo={weddingLogo}
         isAdmin={isAdmin}
         isDemo={isDemo}
+        basicMode={basicMode}
+        hiddenPaths={hiddenPaths}
       />
-      <OfflineManager />
       <HeartBurst />
       {/* Home page: hero fills under the floating nav island (pt-0).
           All other pages: push content below the nav bar (pt-20).       */}

@@ -324,11 +324,6 @@ export const ru: Messages = {
         yes: 'Да',
         no: 'Нет',
     },
-    offline: {
-        offline: 'Нет сети · показана копия, сохранённая на устройстве',
-        updated: 'Страница обновилась',
-        refresh: 'Обновить',
-    },
     meta: {
         ourWedding: 'Наша свадьба',
         title: '{couple} | Свадьба',

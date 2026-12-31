@@ -14,14 +14,13 @@ const WRITE_METHODS = new Set(['POST', 'PATCH', 'PUT', 'DELETE']);
  * and only to GET.
  *
  * Each one backs a page a guest is meant to see: the site config (the nav, the
- * RSVP form, the registry page), the registry items, and the timeline on
+ * RSVP form), and the timeline on
  * our-story. Nothing here is private — it is the same content the public pages
  * render. Adding to this list makes something world-readable, so add only what
  * a public page cannot render without.
  */
 const PUBLIC_ADMIN_READS = new Set([
     '/api/admin/site-config',
-    '/api/admin/registry-items',
     '/api/admin/timeline',
 ]);
 
@@ -49,7 +48,7 @@ const PUBLIC_WRITE_LIMITS: Record<string, { limit: number; windowMs: number }> =
  * anything that doesn't run JavaScript. The list mirrors `publicPages` on the
  * WIP control page.
  */
-const GATED_PAGES = new Set(['/our-story', '/wedding-party', '/schedule', '/photos', '/registry', '/rsvp']);
+const GATED_PAGES = new Set(['/our-story', '/wedding-party', '/schedule', '/photos', '/rsvp']);
 
 /**
  * The WIP table, fetched from our own API and held for a short while.
@@ -248,7 +247,6 @@ export const config = {
         '/wedding-party',
         '/schedule',
         '/photos',
-        '/registry',
         '/rsvp',
     ],
 };

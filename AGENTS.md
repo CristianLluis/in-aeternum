@@ -1,5 +1,7 @@
 # AGENTS.md
 
+> **This copy is a guest website only (v0.10.53).** Finances, Seating Chart, Honeymoon, Registry, the demo seeding and their checks were removed. Text below that describes them no longer applies.
+
 Agent-facing guide for this project, in the [agents.md](https://agents.md) format.
 Human-facing docs live in `README.md` (front page) and the repository wiki; this
 file carries the working agreements an agent needs to change the code without
@@ -46,7 +48,7 @@ docker compose -f docker/docker-compose.dev.yml up -d
 None need a network except `check:finance:db` (live database) and
 `check:finance:ui` (a browser), so they are cheap to run before a commit — and
 CI runs `check:types`, `lint`, `check:photos`, `check:finance`,
-`check:honeymoon`, `check:seating`, `check:schedule`, `check:rsvp`, `check:i18n`, `check:nav` and `check:offline` on every push, so a red one blocks the
+`check:honeymoon`, `check:seating`, `check:schedule`, `check:rsvp`, `check:i18n`, `check:nav` on every push, so a red one blocks the
 image:
 
 | Command | What it covers |
@@ -58,8 +60,6 @@ image:
 | `npm run check:finance` | Budget arithmetic |
 | `npm run check:finance:db` | The same against a live database |
 | `npm run check:finance:ui` | The finance UI's contracts (needs a browser; fetches Playwright on demand) |
-| `npm run check:offline` | 147 checks with no browser, in CI: the offline worker's routing and saving rules, how long a read waits before its saved copy answers, where signing in returns you to, staleness and the update rule, which writes the outbox keeps, temporary-id rewriting, repeats applied once, the honeymoon portal's offline view, and that every page in `src/app` is in the offline lists |
-| `npm run check:offline:ui` | The whole site offline in a real browser, 72 checks: save, cut the server off (through a proxy), open every page, edit offline and reconnect, lose a save's answer, let the installed app notice a server change, sign out. Needs a **production build** (`BASE=… ADMIN_PASSWORD=…`) and writes (cleans up after itself) |
 | `npm run check:honeymoon:ui` | The honeymoon portal in a real browser, 58 checks (none of them write): the same place panel and sections from every entry point, the itinerary toolbar staying on screen, travel on both timeline shapes, overview cards never overlapping, and at 390×844 no sideways scroll and no control under 44px on any of its pages. Needs a browser and a server with honeymoon data (`BASE=… ADMIN_PASSWORD=…`, or `DEMO=1` against the demo) |
 | `npm run check:hero` | The home page's hero collapse in a real browser, at five viewport-and-input pairings — phone portrait, **phone landscape**, tablet portrait, tablet landscape, desktop — each driven by the input that device actually sends. Needs a browser and a server whose site config has a hero photo, or every case reports the placeholder instead of a pass |
 | `npm run audit:finance` | A deeper sweep over the finance logic |
@@ -152,57 +152,9 @@ idempotent — matches on place name, never reverts an edit) and
    `TAB_PATHS` and `TabView` as well as its `page.tsx`**, or links to it fall back
    to a normal, server-backed navigation.
    `npm run check:honeymoon:ui` covers the entry points and the phone layout.
-10. **Every new page goes in `src/lib/offline.ts`.** (The worker is only
-   registered in a production build — `src/lib/offlineWorker.ts`, v0.10.50; on
-   `next dev` it is unregistered and its caches emptied, unless
-   `NEXT_PUBLIC_OFFLINE_IN_DEV=true`. Register through `registerSiteWorker()`,
-   never `navigator.serviceWorker.register` directly.) The whole site works offline
-   (v0.10.3): `public/sw.js` keeps a copy of every page, its data and the
-   build's code — and of the site's photos, **only the honeymoon portal's
-   thumbnails** (`photoPlan()`, v0.10.47: a full-size picture there keeps just its
-   thumbnail, which answers for it offline; the gallery, the hero and the photo
-   library are never saved) — and the installed app saves everything in the background by
-   opening each listed page once in a hidden frame (the worker refuses every
-   write from that frame). A page missing from `PUBLIC_PAGES` / `ADMIN_PAGES` /
-   `EXCLUDED_PAGES` fails `check:offline` in CI. The worker's decisions are pure
-   functions at the top of `sw.js`, tested under Node — keep them free of worker
-   globals. **Reads are copy-first (v0.10.20)**: `readPlan()` answers from the
-   saved copy and refreshes behind it, except a copy older than `freshAfter`
-   (bumped by every write that reaches the server, and by pull-to-refresh),
-   which goes to the server first — so a page that saves and reloads sees its own
-   change. A refresh that changed the data posts `site-sw:fresh` to the page;
-   a page with nothing to type into opts into updating in place with
-   `useLiveRefresh(reload)`, every other page gets a Refresh pill. **Keep
-   `X-Frame-Options` at `SAMEORIGIN`** — `DENY` blocks the save pass's own hidden
-   frame, and from v0.10.9 to v0.10.20 pages were saved without their data. Never let it save a redirected page (the login must never be stored
-   as `/admin`), an auth route, or a non-200; never trust `navigator.onLine` for
-   "am I offline" — ask `/api/offline/ping`, which the worker never answers from
-   the cache. Test offline with the server truly unreachable
-   (`check:offline:ui` puts a proxy in front of it): Playwright's offline switch
-   does not reach a service worker's own requests, so a test that only flips it
-   passes with the network still there.
-11. **Admin writes made offline wait in an outbox and are replayed (v0.10.5).**
-    `public/sw.js` keeps every queueable admin write (JSON, under `/api/admin/`,
-    not in `NOT_QUEUED`) in IndexedDB (`site-outbox`) and answers `202` with
-    `X-Offline-Queued: 1`; anything it creates gets a temporary **negative** id,
-    rewritten to the real one before every later send. So:
-    - **A new route that creates rows exports `POST = replayable(create)`**
-      (`src/lib/outboxReplay.ts`): the outbox sends an `X-Outbox-Key`, and a
-      resend after a lost answer must not make a second row.
-    - **A new write that only makes sense online** (a lookup against another
-      service, anything whose answer the page needs from the server) goes in
-      `NOT_QUEUED`, or it will be "saved" offline and replayed days later.
-    - **The honeymoon portal shows the outbox on top of the saved payload** via
-      `applyQueuedWrites()` (`src/lib/honeymoonOffline.ts`), which mirrors the
-      `[resource]` route: same field rules (`honeymoonResources.ts`, shared),
-      same defaults, the schema's `ON DELETE` rules. **Change the route's
-      semantics or a foreign key and change that file too** — `check:offline`
-      covers it.
-    - A create's answer must carry the new row's `id` (or `created: [{ id }]`
-      for an array), or later writes keep the temporary id and are refused.
-    - The update check is the manifest's `data` fingerprint (Postgres's write
-      counters plus the config files). A table written on *read* — like
-      `finance_snapshots` — goes in its `NOT_CONTENT`, or every open re-downloads.
+10. **There is no offline mode (removed in v0.10.52).** The site needs a
+   connection. `public/sw.js` only removes the worker that earlier versions
+   installed; don't register a new one.
 
 ### Changelog entry format
 
@@ -443,7 +395,6 @@ order, before the commit:
   `app_settings` (Postgres) and never returned to the browser — **never in
   `site.json`**, whose GET is public. Only Portainer's webhook paths are accepted
   (the URL is usually a LAN address, so it cannot go through `safeFetch`).
-  `/api/admin/update` is network-only in the offline worker and in `NOT_QUEUED`.
   Never give the container the Docker socket instead: that hands the host to
   anyone who gets into the admin panel.
 - **The demo instance** — runs the same image as production with
@@ -538,8 +489,7 @@ order, before the commit:
   (`src/components/I18nProvider.tsx`; the root layout passes down only the
   chosen language). Counts go through `plural()` (Intl plural rules — Russian has
   four forms) and dates through `date()`. The couple's own content is never
-  translated, and the admin panel stays English — including the offline banners
-  on admin pages.
+  translated, and the admin panel stays English.
 - **RSVP questions** (Admin → RSVPs → Questions, v0.10.45) — the couple's own
   questions, all logic in `src/lib/rsvpQuestions.ts` (`check:rsvp`), drawn by
   one `QuestionField` on the public form *and* in the builder's live preview.
@@ -627,30 +577,11 @@ order, before the commit:
   companion: map (Leaflet, four base layers), day-by-day itinerary with a
   timeline, **journeys** (a whole ticket with its legs, layovers and one booking),
   places/stays/excursions with a booking vault and a budget, guide notes, a
-  phone-first offline **Today** view, and per-country emergency details.
+  phone-first **Today** view, and per-country emergency details.
   Ten tabs (Overview, Today, Itinerary, Map, Places — with Stays and Excursions
   as its segments on their own URLs — Travel, Checklist, Files, Guide, Settings),
   each under a `TabToolbar`. **Files** (`FilesTab.tsx`) is the only place travel
-  documents live; Settings no longer has them. **Documents work offline because
-  the Files tab and the Today view post the list of document URLs to
-  `public/honeymoon-sw.js`**, which keeps exactly that list in its
-  `honeymoon-files-v1` cache and serves `/api/photos/…` from it when the network
-  fails. Until v0.10.1 the UI promised this and the worker never did it — if you
-  touch either side, keep the message (`honeymoon-sw:files`) and the cache name in
-  step. The trip calendar (`DateRangePicker`) is **locked on `pointer: coarse`**
-  until *Change dates*, and only a press on a day captures the pointer — capturing
-  every press is what broke its month arrows. **Below 768px** the shell sets `html.hm-compact`, which
-  hides the site nav and the admin bar (see `globals.css`); the portal draws one
-  slim bar and `MobileTabBar` along the bottom — a floating frosted pill in
-  Jarvis's style, with a highlight that slides between tabs — the itinerary shows
-  one day at a time (swipe it, or pick from the week strip), Today swipes between
-  days, the map runs edge to edge with no zoom buttons (pinch), and the itinerary's
-  timeline is `DayAgenda` (vertical) instead of the bar or clock.
-  Admin-only, with two deliberate exceptions that are *not* under `/admin`:
-  `/honeymoon/<token>` (a read-only share link) and
-  `/api/honeymoon/feed?token=…` (a subscribe-able calendar). Both authenticate
-  on a `honeymoon_shares` token — a calendar client cannot log in — and both
-  answer 404 for unknown, revoked and expired tokens alike.
+  documents live; Settings no longer has them.
 - **Outbound services in the portal** — OSRM (driving times and road geometry),
   Open-Meteo (forecast and climate normals), open.er-api.com (exchange rates) and
   AeroDataBox (flight schedules, the only one needing a key). All cached in

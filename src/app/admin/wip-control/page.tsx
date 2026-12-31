@@ -18,7 +18,6 @@ const publicPages = [
   { path: '/wedding-party', label: 'Wedding Party' },
   { path: '/schedule', label: 'Schedule' },
   { path: '/photos', label: 'Photos' },
-  { path: '/registry', label: 'Registry' },
   { path: '/rsvp', label: 'RSVP' },
 ];
 

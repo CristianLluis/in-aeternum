@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { cleanNameSql } from '@/lib/names';
-import { renamesBetween } from '@/lib/seating';
-import { replayable } from '@/lib/outboxReplay';
+import { renamesBetween } from '@/lib/renames';
 import { deleteHousehold, syncRsvpsToStatus } from '@/lib/rsvpSync';
 
 export async function GET() {
@@ -32,7 +31,6 @@ export async function GET() {
   }
 }
 
-/** POST: create. Exported below through `replayable`, so a resend from the offline outbox is applied once. */
 async function create(request: Request) {
   try {
     const { guest_name, email, phone, party_size, notes, invited, party_members, address, flag, relationship, plus_one_name, upsert, kind, rsvp_status } = await request.json();
@@ -81,13 +79,10 @@ async function create(request: Request) {
 }
 
 /**
- * Carry a rename to the two other places a person's name is written down.
+ * Carry a rename to the other place a person's name is written down.
  *
- * The guest list decides names, but a seat copies the one it was created with
- * and an RSVP files a dietary answer under the name that answered — so renaming
- * someone used to leave the chart calling them by the old name for good, and, if
- * the new name reached the chart some other way, silently disconnected their
- * restrictions from them. Both copies move with the edit now.
+ * The guest list decides names, but an RSVP files a dietary answer under the
+ * name that answered, so the copy moves with the edit.
  *
  * Scoped to this household, so renaming one Jessica never touches another.
  */
@@ -98,14 +93,6 @@ async function carryRenames(
   renames: { from: string; to: string }[],
 ) {
   for (const { from, to } of renames) {
-    await client.query(
-      `UPDATE seat_assignments
-          SET display_name = $1
-        WHERE (party_group_id = $2 OR guest_list_id = $2)
-          AND ${cleanNameSql('display_name')} = ${cleanNameSql('$3::text')}`,
-      [to, guestId, from],
-    );
-
     // The answer keeps its place in the array; only the name on it changes.
     await client.query(
       `UPDATE rsvps r
@@ -307,4 +294,4 @@ export async function DELETE(request: Request) {
   }
 }
 
-export const POST = replayable(create);
+export const POST = create;

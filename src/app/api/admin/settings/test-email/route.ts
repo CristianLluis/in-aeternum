@@ -6,9 +6,7 @@ import { hasNotificationEmail, isMailConfigured, sendTestMail } from '@/lib/mail
  *
  * It accepts no body at all — the recipient is the stack's NOTIFICATION_EMAIL
  * and nothing else, so the button cannot be turned into a way of mailing an
- * address a caller typed. The send goes out over the network, which is why
- * the offline worker refuses to queue it (NOT_QUEUED in public/sw.js): a test
- * pressed with no connection has nothing to retry later.
+ * address a caller typed.
  */
 export async function POST() {
     if (!isMailConfigured()) {

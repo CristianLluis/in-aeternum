@@ -3,11 +3,15 @@
 import Changelog, { UpdatePill } from '@/components/admin/Changelog';
 import AdminSidebar from './AdminSidebar';
 import { DrawerProvider } from '@/components/admin/Drawer';
-import PullToRefresh from '@/components/offline/PullToRefresh';
-import { clearOffline, inFrame, isStandalone } from '@/components/offline/offlineStore';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { LAST_ADMIN_PAGE_KEY, launchRestore } from '@/lib/loginReturn';
+
+/** True in the installed app, as opposed to a browser tab. */
+function isStandalone(): boolean {
+    return window.matchMedia?.('(display-mode: standalone)').matches
+        || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+}
 
 export default function AdminShell({
     children,
@@ -28,12 +32,7 @@ export default function AdminShell({
     }, [pathname]);
 
     /*
-     * Reopen the installed app where you left it — the fallback.
-     *
-     * Normally the offline worker does this before anything draws (it answers
-     * the launch's `/admin` with a redirect; see the effect below and
-     * `launchTarget` in sw.js). This covers a launch the worker did not answer:
-     * the very first one, or a phone that has not got the worker yet.
+     * Reopen the installed app where you left it.
      *
      * The phone opens the app at its front door (`/admin`, which is the
      * dashboard) whenever it had been closed in the background. Once per launch,
@@ -46,17 +45,12 @@ export default function AdminShell({
      *
      * A full page replace, not `router.replace`: issued while the app is still
      * starting up, the router fetched the page and then never switched to it.
-     * One extra load at launch, answered from the saved copy when offline.
      *
      * Declared before the effect that records the page, so it reads the page
      * you were on before this launch rather than the dashboard it just opened.
-     *
-     * Neither effect runs in a hidden frame: the offline save pass opens every
-     * admin page in one, and they share this tab's storage — they used to spend
-     * the launch and overwrite the last page with whatever they opened last.
      */
     useEffect(() => {
-        if (!pathname || pathname === '/admin' || inFrame()) return;
+        if (!pathname || pathname === '/admin') return;
         try {
             if (window.sessionStorage.getItem('admin-launch-seen')) return;
             window.sessionStorage.setItem('admin-launch-seen', '1');
@@ -71,21 +65,12 @@ export default function AdminShell({
     /* Remember the page shown, for the sign-in and the next launch to return to. */
     useEffect(() => {
         // `/admin` is only ever on its way to the dashboard; it is nowhere you were.
-        if (!pathname || pathname === '/admin' || pathname === '/admin/login' || inFrame()) return;
+        if (!pathname || pathname === '/admin' || pathname === '/admin/login') return;
         try {
             window.localStorage.setItem(LAST_ADMIN_PAGE_KEY, pathname + window.location.search);
         } catch {
             // Storage refused: signing in falls back to the page asked for.
-        }
-        // The worker answers the next launch with it, so the app opens on this
-        // page instead of drawing the dashboard first (`launchTarget` in sw.js).
-        // Only from the installed app: a browser tab opening /admin means it.
-        if (isStandalone()) {
-            navigator.serviceWorker?.controller?.postMessage({
-                type: 'site-sw:last-page', path: pathname + window.location.search,
-            });
-        }
-    }, [pathname]);
+        }    }, [pathname]);
 
     // Close drawer on navigation
     useEffect(() => {
@@ -94,23 +79,14 @@ export default function AdminShell({
     }, [pathname]);
 
     const handleLogout = async () => {
-        // Signing out also forgets everything saved on this device for offline
-        // use — the admin pages and their data were saved under this session.
-        await clearOffline();
         await fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
         router.push('/admin/login');
         router.refresh();
     };
 
-    const isFullBleed = pathname?.startsWith('/admin/seating')
-        || pathname?.startsWith('/admin/honeymoon')
-        // The changelog owns its own scrolling: its version nav is sticky and
-        // its scrollspy needs a scroll container it can name as the root.
-        || pathname?.startsWith('/admin/changelog');
-
-    // Pages whose content is tabular and wants the width: 32px of gutter either
-    // side is breathing room on a form and lost column on a budget.
-    const isWideGutter = pathname?.startsWith('/admin/finances');
+    // The changelog owns its own scrolling: its version nav is sticky and its
+    // scrollspy needs a scroll container it can name as the root.
+    const isFullBleed = pathname?.startsWith('/admin/changelog');
 
     if (pathname === '/admin/login') {
         return <>{children}</>;
@@ -127,7 +103,6 @@ export default function AdminShell({
                     }
                 `
             }} />
-            <PullToRefresh />
             {/* flex-1 + min-h-0: fills the fixed AppShell container, won't overflow it */}
             <div className="flex-1 min-h-0 bg-gray-100 flex flex-col overflow-hidden">
 
@@ -177,14 +152,11 @@ export default function AdminShell({
                         onLogout={handleLogout}
                     />
 
-                    {/* Main Content — full-bleed pages (seating, honeymoon) own their
-                        own padding and scrolling so a map can fill the viewport
-                        without the shell adding a second scrollbar; everything
-                        else stays padded and scrollable here. */}
+                    {/* Main Content — a full-bleed page owns its own padding and scrolling. */}
                     <main className={`flex-1 min-w-0 flex flex-col ${isFullBleed ? 'overflow-hidden' : 'overflow-auto'}`}>
                         {isFullBleed
                             ? <div className="flex-1 min-h-0 flex flex-col overflow-hidden">{children}</div>
-                            : <div className={isWideGutter ? 'p-3 md:p-5' : 'p-4 md:p-8'}>{children}</div>
+                            : <div className="p-4 md:p-8">{children}</div>
                         }
                     </main>
                 </div>

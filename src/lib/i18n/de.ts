@@ -309,11 +309,6 @@ export const de: Messages = {
         yes: 'Ja',
         no: 'Nein',
     },
-    offline: {
-        offline: 'Offline · gespeicherte Version dieses Geräts',
-        updated: 'Diese Seite wurde aktualisiert',
-        refresh: 'Neu laden',
-    },
     meta: {
         ourWedding: 'Unsere Hochzeit',
         title: '{couple} | Die Hochzeit',

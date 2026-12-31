@@ -6,6 +6,7 @@ import AppShell from '@/components/AppShell';
 import DemoBanner from '@/components/DemoBanner';
 import { demoStatus } from '@/lib/demo';
 import { getSiteConfig } from '@/lib/config';
+import { getHiddenPaths } from '@/lib/hiddenPages';
 import { cookies } from 'next/headers';
 import { ADMIN_COOKIE, verifyAdminToken } from '@/lib/auth';
 import { I18nProvider } from '@/components/I18nProvider';
@@ -88,6 +89,7 @@ export default async function RootLayout({
   const i18n = getI18n();
   const isAdmin = await getIsAdmin();
   const { demo: isDemo } = demoStatus();
+  const hiddenPaths = await getHiddenPaths();
 
   // suppressHydrationWarning below is for the inline script in <head>, which
   // adds `no-scrollbar-gutter` to <html> before paint on admin routes. The
@@ -141,6 +143,8 @@ export default async function RootLayout({
           logoMode={config.logoMode}
           weddingLogo={config.weddingLogo}
           isAdmin={isAdmin}
+          basicMode={config.basicMode || false}
+          hiddenPaths={hiddenPaths}
           weddingDate={config.weddingDate}
           weddingLocation={config.weddingLocation}
           footerHeroImage={config.footerHeroImage}

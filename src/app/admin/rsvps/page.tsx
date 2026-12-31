@@ -19,7 +19,7 @@ import { Drawer } from '@/components/admin/Drawer';
 
 // Guest-table columns to drop as horizontal space runs out, in order (first dropped → last).
 // Name + Party/Invited/RSVP/Actions are never in this list, so they always stay.
-const GUEST_COL_HIDE_ORDER = ['contact', 'notes', 'address', 'donated', 'relation', 'select'];
+const GUEST_COL_HIDE_ORDER = ['contact', 'notes', 'address', 'relation', 'select'];
 // Use layout effect on the client (avoids a flash) but fall back to useEffect during SSR.
 const useIsoEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
@@ -89,21 +89,6 @@ function coupleRow<T extends { kind?: string | null }>(guests: T[]): T | undefin
     return guests.find(g => g.kind === 'couple');
 }
 
-interface Donation {
-    id: number;
-    guest_id: number | null;
-    guest_name: string;
-    amount: number;
-    gift?: string | null;
-    fund_item_id: string | null;
-    fund_item_title: string | null;
-    event: string | null;
-    created_at: string;
-    thank_you_sent?: boolean;
-    thank_you_sent_at?: string | null;
-    co_donors?: { id: number | null; name: string }[];
-}
-
 type Tab = 'rsvps' | 'guestlist' | 'vendors' | 'questions';
 type GuestFilter = 'all' | 'no_response' | 'attending' | 'declined' | 'likely_not_coming' | 'invited' | 'not_invited' | 'bride' | 'groom' | 'noted' | 'issue' | 'need' | 'kids_meal';
 
@@ -113,7 +98,6 @@ export default function RSVPDashboard() {
     const [guestSearch, setGuestSearch] = useState('');
     const [rsvps, setRsvps] = useState<RSVP[]>([]);
     const [guests, setGuests] = useState<Guest[]>([]);
-    const [donations, setDonations] = useState<Donation[]>([]);
     const [loading, setLoading] = useState(true);
     const [deletingRsvp, setDeletingRsvp] = useState<RSVP | null>(null);
     const [confirmName, setConfirmName] = useState('');
@@ -185,14 +169,8 @@ export default function RSVPDashboard() {
         fetchRsvps();
         fetchGuests();
         fetchConfig();
-        fetchDonations();
         const params = new URLSearchParams(window.location.search);
         const tab = params.get('tab');
-        // Gifts moved to Finances in v0.10.35; an old bookmark follows them there.
-        if (tab === 'donations') {
-            window.location.replace('/admin/finances?tab=gifts');
-            return;
-        }
         if (tab === 'guestlist' || tab === 'rsvps' || tab === 'vendors' || tab === 'questions') {
             setActiveTab(tab as Tab);
         }
@@ -333,16 +311,6 @@ export default function RSVPDashboard() {
         }
     };
 
-    const fetchDonations = async () => {
-        try {
-            const response = await fetch('/api/admin/donations');
-            const data = await response.json();
-            setDonations(Array.isArray(data) ? data : []);
-        } catch (error) {
-            console.error('Error fetching donations:', error);
-        }
-    };
-
     const handleDeleteRsvp = async () => {
         if (!deletingRsvp) return;
 
@@ -407,7 +375,7 @@ export default function RSVPDashboard() {
     };
 
     const handleDeleteGuest = async (id: number) => {
-        if (!confirm('Delete this guest? Their RSVP and their seats on the seating chart go with them.')) return;
+        if (!confirm('Delete this guest? Their RSVP goes with them.')) return;
 
         try {
             const response = await fetch('/api/admin/guest-list', {
@@ -653,7 +621,7 @@ export default function RSVPDashboard() {
 
     const handleBulkDelete = async () => {
         if (selectedGuests.length === 0) return;
-        if (!confirm(`Delete ${selectedGuests.length} guest(s)? Their RSVPs and their seats on the seating chart go with them.`)) return;
+        if (!confirm(`Delete ${selectedGuests.length} guest(s)? Their RSVPs go with them.`)) return;
 
         try {
             await Promise.all(
@@ -914,16 +882,6 @@ export default function RSVPDashboard() {
         URL.revokeObjectURL(url);
     };
 
-
-    const donationTotalByGuestId = donations.reduce<Record<number, number>>((acc, d) => {
-        if (d.guest_id != null) acc[d.guest_id] = (acc[d.guest_id] || 0) + d.amount;
-        return acc;
-    }, {});
-
-    // Guests who gave a physical gift — so the Donated column isn't blank for gift-only givers.
-    const giftGuestIds = new Set(
-        donations.filter(d => d.gift && d.guest_id != null).map(d => d.guest_id as number)
-    );
 
     // Rapid check-off: type a name, hit Enter to tick the top match, box clears and
     // keeps focus so the next name can be typed straight away. Enter is additive (never
@@ -1551,7 +1509,6 @@ export default function RSVPDashboard() {
                                         <th data-col="rsvp" className="px-2 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">RSVP</th>
                                         <th data-col="notes" className={`${H('notes')} px-2 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap`}>Notes</th>
                                         <th data-col="address" className={`${H('address')} px-2 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap`}>Address</th>
-                                        <th data-col="donated" className={`${H('donated')} px-2 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap`}>Donated</th>
                                         <th data-col="actions" className="px-2 sm:px-4 lg:px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase whitespace-nowrap">Actions</th>
                                     </tr>
                                 </thead>
@@ -1652,12 +1609,6 @@ export default function RSVPDashboard() {
                                             <td data-col="address" className={`${H('address')} px-2 sm:px-4 lg:px-6 py-4 text-sm max-w-[240px] truncate ${isLikelyNotComing ? 'text-gray-400' : 'text-gray-500'}`} title={guest.address || ''}>
                                                 {guest.address || '-'}
                                             </td>
-                                            <td data-col="donated" className={`${H('donated')} px-2 sm:px-4 lg:px-6 py-4 text-sm text-gray-700 whitespace-nowrap`}>
-                                                {[
-                                                    donationTotalByGuestId[guest.id] ? `$${donationTotalByGuestId[guest.id].toLocaleString()}` : null,
-                                                    giftGuestIds.has(guest.id) ? 'Gift' : null,
-                                                ].filter(Boolean).join(' + ') || '-'}
-                                            </td>
                                             <td data-col="actions" className="px-2 sm:px-4 lg:px-6 py-4 text-right text-sm font-medium">
                                                 <div className="flex flex-nowrap items-center gap-1.5 justify-end whitespace-nowrap">
                                                     <button
@@ -1713,7 +1664,6 @@ export default function RSVPDashboard() {
                                                         {flags || '—'}
                                                     </td>
                                                     <td data-col="address" className={`${H('address')} px-2 sm:px-4 lg:px-6 py-1.5 text-xs text-gray-300`}>—</td>
-                                                    <td data-col="donated" className={`${H('donated')} px-2 sm:px-4 lg:px-6 py-1.5 text-xs text-gray-300`}>—</td>
                                                     <td data-col="actions" className="px-2 sm:px-4 lg:px-6 py-1.5" />
                                                 </tr>
                                             );

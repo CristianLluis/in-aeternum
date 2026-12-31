@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { SiteConfig } from '@/lib/config';
-import { useLiveRefresh } from '@/components/offline/useLiveRefresh';
 
 interface DashboardData {
   siteConfig: Partial<SiteConfig>;
@@ -23,37 +22,12 @@ interface DashboardData {
   timeline: { milestones: number };
   recentRsvps: { guest_name: string; attending: boolean; number_of_guests: number; created_at: string }[];
   wipToggles: { page_label: string; is_wip: boolean; is_hidden: boolean }[];
-  seating: {
-    tables: number;
-    totalSeats: number;
-    assignedSeats: number;
-    tableList: { name: string; seat_count: number; assigned: number; table_type: string; x: number; y: number; rotation: number }[];
-  };
-  finance: FinanceOverview | null;
   activity: ActivityEvent[];
 }
 
-interface FinanceOverview {
-  budgetTotal: number;
-  paidTotal: number;
-  billRemaining: number;
-  receivedTotal: number;
-  pledgedTotal: number;
-  outstandingPledges: number;
-  giftUnapplied: number;
-  stillToSpendCash: number;
-  overdueTotal: number;
-  dueSoonTotal: number;
-  scheduledUnsettled: number;
-  itemCount: number;
-  paidItemCount: number;
-  nextPayment: { label: string; amount: number; dueOn: string | null; isOverdue: boolean; isDueSoon: boolean } | null;
-  topCategories: { name: string; total: number; paid: number; paidPct: number }[];
-}
-
 type ActivityKind =
-  | 'rsvp-yes' | 'rsvp-no' | 'rsvp-update' | 'guest' | 'gift'
-  | 'payment' | 'receipt' | 'schedule' | 'photo' | 'milestone';
+  | 'rsvp-yes' | 'rsvp-no' | 'rsvp-update' | 'guest'
+  | 'photo' | 'milestone';
 
 interface ActivityEvent {
   id: string;
@@ -152,10 +126,6 @@ const ACTIVITY_STYLE: Record<ActivityKind, { dot: string; icon: keyof typeof ICO
   'rsvp-no':     { dot: 'bg-red-400',     icon: 'x',         label: 'RSVP declined' },
   'rsvp-update': { dot: 'bg-amber-400',   icon: 'refresh',   label: 'RSVP changed' },
   'guest':       { dot: 'bg-sky-400',     icon: 'userPlus',  label: 'Guest added' },
-  'gift':        { dot: 'bg-pink-400',    icon: 'gift',      label: 'Gift logged' },
-  'payment':     { dot: 'bg-rose-400',    icon: 'arrowUp',   label: 'Payment made' },
-  'receipt':     { dot: 'bg-emerald-400', icon: 'arrowDown', label: 'Money received' },
-  'schedule':    { dot: 'bg-indigo-400',  icon: 'calendar',  label: 'Payment scheduled' },
   'photo':       { dot: 'bg-violet-400',  icon: 'image',     label: 'Photo uploaded' },
   'milestone':   { dot: 'bg-teal-400',    icon: 'star',      label: 'Milestone added' },
 };
@@ -207,7 +177,7 @@ function ActivityFeed({ events }: { events: ActivityEvent[] }) {
   if (events.length === 0) {
     return (
       <p className="text-sm text-gray-400" style={{ fontFamily: gs }}>
-        Nothing has happened yet — RSVPs, gifts, payments and uploads will show up here.
+        Nothing has happened yet — RSVPs and uploads will show up here.
       </p>
     );
   }
@@ -282,241 +252,6 @@ function ActivityFeed({ events }: { events: ActivityEvent[] }) {
   );
 }
 
-// ── Finances ────────────────────────────────────────────────────────────────
-
-function FinanceCard({ finance }: { finance: FinanceOverview | null }) {
-  if (!finance || finance.itemCount === 0) {
-    return (
-      <GroupCard title="Finances">
-        <div className="flex flex-col items-center justify-center py-6 gap-3 text-center">
-          <svg className="w-10 h-10 text-gray-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <p className="text-sm text-gray-400" style={{ fontFamily: gs }}>
-            {finance ? 'No budget lines yet.' : 'Finance data unavailable.'}
-          </p>
-          <Link href="/admin/finances" className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white" style={{ background: 'var(--accent)', fontFamily: gs }}>
-            Open Finances
-          </Link>
-        </div>
-      </GroupCard>
-    );
-  }
-
-  const paidPct = finance.budgetTotal > 0
-    ? Math.round((finance.paidTotal / finance.budgetTotal) * 100)
-    : 0;
-  const leftToPay = Math.max(0, finance.stillToSpendCash);
-  const owed = Math.max(0, finance.billRemaining);
-
-  return (
-    <GroupCard title="Finances" action={{ label: 'Manage', href: '/admin/finances' }}>
-      <div className="grid grid-cols-2 gap-x-6 gap-y-5">
-        <Stat label="Budget" value={money(finance.budgetTotal)} sub={`${finance.itemCount} line${finance.itemCount === 1 ? '' : 's'}`} />
-        <Stat label="Paid" value={money(finance.paidTotal)} sub={`${finance.paidItemCount} of ${finance.itemCount} settled`} valueColor="#16a34a" />
-        <Stat label="Still Owed" value={money(owed)} sub="to vendors" valueColor={owed > 0 ? '#d97706' : '#16a34a'} />
-        <Stat
-          label="Gift Money"
-          value={money(finance.receivedTotal)}
-          sub={finance.outstandingPledges > 0 ? `${money(finance.outstandingPledges)} still to come` : 'received'}
-          valueColor="#db2777"
-        />
-      </div>
-
-      {/* Budget progress */}
-      <div>
-        <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
-          <div className="h-2 rounded-full transition-all" style={{ width: `${Math.min(paidPct, 100)}%`, background: 'var(--accent)' }} />
-        </div>
-        <div className="flex justify-between text-xs text-gray-400 mt-1" style={{ fontFamily: gs }}>
-          <span>{paidPct}% of the budget paid</span>
-          <span>{money(leftToPay)} left for you two</span>
-        </div>
-      </div>
-
-      {/* Overdue / due-soon banner */}
-      {(finance.overdueTotal > 0 || finance.dueSoonTotal > 0) && (
-        <div className={`rounded-xl px-4 py-3 border ${finance.overdueTotal > 0 ? 'bg-rose-50 border-rose-200' : 'bg-amber-50 border-amber-200'}`}>
-          <p className={`text-sm font-semibold ${finance.overdueTotal > 0 ? 'text-rose-800' : 'text-amber-800'}`} style={{ fontFamily: gs }}>
-            {finance.overdueTotal > 0
-              ? `${money(finance.overdueTotal)} overdue`
-              : `${money(finance.dueSoonTotal)} due soon`}
-          </p>
-          {finance.nextPayment && (
-            <p className={`text-xs mt-0.5 ${finance.overdueTotal > 0 ? 'text-rose-600' : 'text-amber-600'}`} style={{ fontFamily: gs }}>
-              Next: {finance.nextPayment.label} — {money(finance.nextPayment.amount)}
-              {finance.nextPayment.dueOn ? ` due ${dueDateLabel(finance.nextPayment.dueOn)}` : ''}
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* Biggest sections */}
-      {finance.topCategories.length > 0 && (
-        <>
-          <div className="border-t border-gray-100" />
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3" style={{ fontFamily: gs }}>Biggest Sections</p>
-            <div className="space-y-3">
-              {finance.topCategories.map(c => (
-                <div key={c.name}>
-                  <div className="flex justify-between text-sm mb-1 gap-2">
-                    <span className="text-gray-600 truncate" style={{ fontFamily: gs }}>{c.name}</span>
-                    <span className="font-bold text-gray-900 shrink-0 tabular-nums" style={{ fontFamily: gs }}>
-                      {money(c.paid)} <span className="font-normal text-gray-400">/ {money(c.total)}</span>
-                    </span>
-                  </div>
-                  <Bar pct={c.paidPct} color="bg-accent" />
-                </div>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
-
-      {finance.giftUnapplied > 0 && (
-        <p className="text-xs text-gray-400" style={{ fontFamily: gs }}>
-          {money(finance.giftUnapplied)} in gift money not yet earmarked to a bill.
-        </p>
-      )}
-    </GroupCard>
-  );
-}
-
-type TableItem = { name: string; seat_count: number; assigned: number; table_type: string; x: number; y: number; rotation: number };
-
-function SeatingOverviewCard({ seating }: {
-  seating: { tables: number; totalSeats: number; assignedSeats: number; tableList: TableItem[] };
-}) {
-  if (seating.tables === 0) {
-    return (
-      <GroupCard title="Seating Overview">
-        <div className="flex flex-col items-center justify-center py-6 gap-3 text-center">
-          <svg className="w-10 h-10 text-gray-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
-          </svg>
-          <p className="text-sm text-gray-400" style={{ fontFamily: gs }}>No tables set up yet.</p>
-          <Link href="/admin/seating" className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white" style={{ background: 'var(--accent)', fontFamily: gs }}>
-            Set Up Seating Chart
-          </Link>
-        </div>
-      </GroupCard>
-    );
-  }
-
-  // Compute bounding box of all tables to scale them into the preview canvas
-  const PAD = 40;
-  const xs = seating.tableList.map(t => t.x);
-  const ys = seating.tableList.map(t => t.y);
-  const minX = Math.min(...xs) - PAD;
-  const minY = Math.min(...ys) - PAD;
-  const maxX = Math.max(...xs) + PAD;
-  const maxY = Math.max(...ys) + PAD;
-  const rangeX = maxX - minX || 1;
-  const rangeY = maxY - minY || 1;
-
-  const CANVAS_W = 320;
-  const CANVAS_H = 180;
-  const scaleX = CANVAS_W / rangeX;
-  const scaleY = CANVAS_H / rangeY;
-  const scale = Math.min(scaleX, scaleY);
-
-  const fillPct = seating.totalSeats > 0 ? Math.round((seating.assignedSeats / seating.totalSeats) * 100) : 0;
-
-  return (
-    <GroupCard title="Seating Overview">
-      {/* Stats row */}
-      <div className="grid grid-cols-3 gap-4">
-        <Stat label="Tables" value={seating.tables} />
-        <Stat label="Total Seats" value={seating.totalSeats} />
-        <Stat
-          label="Filled"
-          value={`${fillPct}%`}
-          sub={`${seating.assignedSeats} of ${seating.totalSeats}`}
-          valueColor={fillPct === 100 ? '#16a34a' : '#111827'}
-        />
-      </div>
-
-      {/* Overall fill bar */}
-      <div>
-        <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
-          <div className="h-2 rounded-full transition-all" style={{ width: `${fillPct}%`, background: 'var(--accent)' }} />
-        </div>
-        <div className="flex justify-between text-xs text-gray-400 mt-1" style={{ fontFamily: gs }}>
-          <span>{seating.totalSeats - seating.assignedSeats} seats open</span>
-          <span>{seating.assignedSeats} assigned</span>
-        </div>
-      </div>
-
-      {/* Floor plan graphic */}
-      <div className="rounded-xl overflow-hidden bg-gray-50 border border-gray-100" style={{ height: CANVAS_H + 'px', position: 'relative' }}>
-        <svg width="100%" height="100%" viewBox={`0 0 ${CANVAS_W} ${CANVAS_H}`} preserveAspectRatio="xMidYMid meet">
-          {seating.tableList.map((t, i) => {
-            const cx = (t.x - minX) * scale;
-            const cy = (t.y - minY) * scale;
-            const r = Math.max(10, Math.min(22, scale * 20));
-            const isCircle = t.table_type !== 'rectangular';
-            const filledRatio = t.seat_count > 0 ? t.assigned / t.seat_count : 0;
-            const fillColor = filledRatio === 1 ? '#86efac' : filledRatio > 0.5 ? '#fde68a' : filledRatio > 0 ? '#fed7aa' : '#e5e7eb';
-            const strokeColor = filledRatio === 1 ? '#16a34a' : '#9ca3af';
-            const textSize = Math.max(5, Math.min(8, r * 0.45));
-
-            return (
-              <g key={i} transform={`translate(${cx},${cy})`}>
-                {isCircle ? (
-                  <circle r={r} fill={fillColor} stroke={strokeColor} strokeWidth="1.5" />
-                ) : (
-                  <rect
-                    x={-r * 1.4} y={-r * 0.85}
-                    width={r * 2.8} height={r * 1.7}
-                    rx="4" fill={fillColor} stroke={strokeColor} strokeWidth="1.5"
-                    transform={`rotate(${t.rotation})`}
-                  />
-                )}
-                <text
-                  textAnchor="middle" dominantBaseline="middle"
-                  fontSize={textSize} fill="#374151" fontWeight="600"
-                  style={{ fontFamily: gs, pointerEvents: 'none' }}
-                >
-                  {t.name.length > 8 ? t.name.slice(0, 7) + '…' : t.name}
-                </text>
-                <text
-                  textAnchor="middle" dominantBaseline="middle" y={textSize + 2}
-                  fontSize={textSize * 0.85} fill="#6b7280"
-                  style={{ fontFamily: gs, pointerEvents: 'none' }}
-                >
-                  {t.assigned}/{t.seat_count}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
-        {/* Legend */}
-        <div className="absolute bottom-2 right-2 flex items-center gap-2">
-          {[['#86efac','Full'],['#fde68a','>50%'],['#fed7aa','<50%'],['#e5e7eb','Empty']].map(([color, label]) => (
-            <div key={label} className="flex items-center gap-1">
-              <div className="w-2.5 h-2.5 rounded-full border border-gray-300" style={{ background: color }} />
-              <span className="text-xs text-gray-400" style={{ fontFamily: gs }}>{label}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* CTA button */}
-      <Link
-        href="/admin/seating"
-        className="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-opacity hover:opacity-90"
-        style={{ background: 'var(--accent)', fontFamily: gs }}
-      >
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125" />
-        </svg>
-        Edit Seating Chart
-      </Link>
-    </GroupCard>
-  );
-}
-
 export default function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -529,8 +264,6 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(load, [load]);
-  // Nothing to type into here, so newer numbers simply replace the saved ones.
-  useLiveRefresh(load);
 
   if (loading) {
     return (
@@ -542,8 +275,7 @@ export default function DashboardPage() {
 
   if (!data) return <div className="text-red-500">Failed to load dashboard data.</div>;
 
-  const { siteConfig, countdown, rsvp, guestList, photos, timeline, recentRsvps, wipToggles, seating } = data;
-  const finance = data.finance ?? null;
+  const { siteConfig, countdown, rsvp, guestList, photos, timeline, recentRsvps, wipToggles } = data;
   const activity = data.activity ?? [];
   const faqs: { question: string; answer: string }[] = siteConfig.faqs || [];
 
@@ -756,14 +488,11 @@ export default function DashboardPage() {
 
       </div>
 
-      {/* ── Row 3: Left col (Links & Info + Seating) · Right col (Q&A) ── */}
+      {/* ── Row 3: Left col (Links & Info) · Right col (Q&A) ── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
 
         {/* Left column — stacked */}
         <div className="flex flex-col gap-6">
-
-          {/* Finances */}
-          <FinanceCard finance={finance} />
 
           {/* Links & Info (quick links + page status) */}
           <GroupCard title="Links & Info">
@@ -776,24 +505,6 @@ export default function DashboardPage() {
                   icon: (
                     <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M13.5 12a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zM3.75 6.75h16.5a.75.75 0 01.75.75v10.5a.75.75 0 01-.75.75H3.75a.75.75 0 01-.75-.75V7.5a.75.75 0 01.75-.75z" />
-                    </svg>
-                  ),
-                },
-                {
-                  href: '/admin/seating',
-                  label: 'Seating Chart',
-                  icon: (
-                    <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
-                    </svg>
-                  ),
-                },
-                {
-                  href: '/admin/registry',
-                  label: 'Registry',
-                  icon: (
-                    <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
                     </svg>
                   ),
                 },
@@ -839,9 +550,6 @@ export default function DashboardPage() {
               </>
             )}
           </GroupCard>
-
-          {/* Seating Overview */}
-          <SeatingOverviewCard seating={seating} />
 
         </div>{/* end left column */}
 

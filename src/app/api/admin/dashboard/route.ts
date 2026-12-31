@@ -3,8 +3,6 @@ import fs from 'fs';
 import path from 'path';
 import pool from '@/lib/db';
 import { buildActivityFeed } from '@/lib/activity';
-import { loadFinanceData } from '@/lib/financeDb';
-import { buildSummary } from '@/lib/finance';
 import { weddingDateTime } from '@/lib/weddingDate';
 
 const SITE_CONFIG_PATH = path.join(process.cwd(), 'public/config/site.json');
@@ -68,88 +66,6 @@ export async function GET() {
       SELECT page_label, is_wip, is_hidden FROM wip_toggles ORDER BY page_label
     `);
 
-    // Seating overview
-    let seating = { tables: 0, totalSeats: 0, assignedSeats: 0, tableList: [] as { name: string; seat_count: number; assigned: number; table_type: string; x: number; y: number; rotation: number }[] };
-    try {
-      const fpResult = await client.query(`SELECT id FROM floor_plans ORDER BY id ASC LIMIT 1`);
-      if (fpResult.rows.length > 0) {
-        const fpId = fpResult.rows[0].id;
-        const tablesResult = await client.query(
-          `SELECT t.id, t.name, t.seat_count, t.table_type, t.x, t.y, t.rotation,
-                  COUNT(sa.seating_table_id)::int AS assigned
-           FROM seating_tables t
-           LEFT JOIN seat_assignments sa ON sa.seating_table_id = t.id
-           WHERE t.floor_plan_id = $1
-           GROUP BY t.id, t.name, t.seat_count, t.table_type, t.x, t.y, t.rotation
-           ORDER BY t.name`, [fpId]
-        );
-        const rows = tablesResult.rows;
-        // Tables are created without a fixed capacity (seat_count 0) and grow as
-        // guests are dropped on them, so the denominator is whichever is larger:
-        // a declared capacity, or the seats actually filled.
-        const capacity = (r: { seat_count?: number; assigned?: number }) =>
-          Math.max(r.seat_count || 0, r.assigned || 0);
-        seating = {
-          tables: rows.length,
-          totalSeats: rows.reduce((s: number, r: { seat_count?: number; assigned?: number }) => s + capacity(r), 0),
-          assignedSeats: rows.reduce((s: number, r: { assigned?: number }) => s + (r.assigned || 0), 0),
-          tableList: rows.map((r: { name: string; seat_count?: number; assigned?: number; table_type: string; x?: number; y?: number; rotation?: number }) => ({
-            name: r.name,
-            seat_count: capacity(r),
-            assigned: r.assigned || 0,
-            table_type: r.table_type,
-            x: r.x || 0,
-            y: r.y || 0,
-            rotation: r.rotation || 0,
-          })),
-        };
-      }
-    } catch (e) {
-      console.error('Dashboard seating query error:', e);
-    }
-
-    // Finance headline. Read-only: unlike /api/admin/finances this deliberately
-    // does not write a daily snapshot — loading the dashboard shouldn't count as
-    // taking a reading of the budget.
-    let finance: {
-      budgetTotal: number; paidTotal: number; billRemaining: number;
-      receivedTotal: number; pledgedTotal: number; outstandingPledges: number;
-      giftUnapplied: number; stillToSpendCash: number;
-      overdueTotal: number; dueSoonTotal: number; scheduledUnsettled: number;
-      itemCount: number; paidItemCount: number;
-      nextPayment: { label: string; amount: number; dueOn: string | null; isOverdue: boolean; isDueSoon: boolean } | null;
-      topCategories: { name: string; total: number; paid: number; paidPct: number }[];
-    } | null = null;
-    try {
-      const financeData = await loadFinanceData();
-      const s = buildSummary({ ...financeData, weddingDate: siteConfig.weddingDate ?? null });
-      const next = s.schedule.find(sp => !sp.settled && sp.due_on) ?? null;
-      finance = {
-        budgetTotal: s.budgetTotal,
-        paidTotal: s.paidTotal,
-        billRemaining: s.billRemaining,
-        receivedTotal: s.receivedTotal,
-        pledgedTotal: s.pledgedTotal,
-        outstandingPledges: s.outstandingPledges,
-        giftUnapplied: s.giftUnapplied,
-        stillToSpendCash: s.stillToSpendCash,
-        overdueTotal: s.overdueTotal,
-        dueSoonTotal: s.dueSoonTotal,
-        scheduledUnsettled: s.scheduledUnsettled,
-        itemCount: s.itemCount,
-        paidItemCount: s.paidItemCount,
-        nextPayment: next
-          ? { label: next.label, amount: next.amount, dueOn: next.due_on, isOverdue: next.isOverdue, isDueSoon: next.isDueSoon }
-          : null,
-        topCategories: [...s.categories]
-          .sort((a, b) => b.total - a.total)
-          .slice(0, 4)
-          .map(c => ({ name: c.name, total: c.total, paid: c.paid, paidPct: c.paidPct })),
-      };
-    } catch (e) {
-      console.error('Dashboard finance query error:', e);
-    }
-
     // Recent activity feed — assembled from existing timestamps, never fatal.
     let activity: Awaited<ReturnType<typeof buildActivityFeed>> = [];
     try {
@@ -207,8 +123,6 @@ export async function GET() {
       },
       recentRsvps: recentResult.rows,
       wipToggles: wipResult.rows as { page_label: string; is_wip: boolean; is_hidden: boolean }[],
-      seating,
-      finance,
       activity,
     });
   } finally {

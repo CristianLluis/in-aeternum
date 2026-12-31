@@ -1,5 +1,7 @@
 <h1 align="center">Wedding Website</h1>
 
+> **This copy is a guest website only (v0.10.53).** Finances, Seating Chart, Honeymoon, Registry, the demo seeding and their checks were removed. Text below that describes them no longer applies.
+
 <p align="center">
   <strong>Self-host the whole wedding, not just the website.</strong><br>
   An admin panel deep enough to actually run a wedding from — RSVPs and a guest list,
@@ -77,7 +79,7 @@ or Russian** — see [Languages](#languages).
   without deleting, **travel entered as whole tickets** (every leg, both times,
   the layovers judged) that place themselves on the right days, booking details
   with cancellation deadlines, a trip budget that adds up, weather and daylight
-  per day, a phone-first **Today** view that works offline, and a read-only link
+  per day, a phone-first **Today** view, and a read-only link
   for the other half of the couple
 
 Full list: **[Features](https://github.com/Soccerbeats/weddingwebsite/wiki/Features)**.
@@ -97,9 +99,7 @@ instead of pulling the image.)
 
 It builds with no network beyond npm: the fonts ship with the app rather than
 being fetched from Google Fonts, and guests' browsers never ask a font service
-for anything. Under `npm run dev` the offline mode is off, so a change shows on
-the next reload rather than behind a saved copy
-(`NEXT_PUBLIC_OFFLINE_IN_DEV=true` turns it on).
+for anything.
 
 Everything works with those two variables. The rest of `docker/.env.example` is
 optional and each feature says so in the UI when its variable is missing:
@@ -336,43 +336,9 @@ vertical agenda for the timeline.
 **Files.** Passports, visas, insurance, tickets and booking confirmations in a
 file explorer of their own: folders by kind and by person, thumbnails, a viewer
 that steps through them, and warnings that matter at a desk — a passport with
-under six months left after you come home, a policy that ends mid-trip. Every
-file is kept on the device for offline use, and the page says how many are.
+under six months left after you come home, a policy that ends mid-trip.
 
-**Offline, all of it — and editable.** Install the site to a phone's home
-screen and it saves itself — every page, its data, the photos the site shows
-(not the rest of the photo library), the map tiles and hotel photos you looked
-at — so it opens on a plane or at a border with no signal. Every time you open
-the app it asks the server whether anything changed and brings its copy up to
-date on its own.
-
-It works like Mail: every page and its data come from the copy on the phone
-first, at once, and the server is asked behind it. When the server has
-something newer, the dashboard and the honeymoon portal update in place and any
-other page shows *Updated on the server · Refresh* (it never swaps a form out
-from under you). Anything you have just saved is always read back from the
-server, never from an older copy. Pull down at the top of any admin page to
-refresh — with no signal it says *Couldn't connect* and leaves everything as it
-was.
-
-With no signal you can keep editing. Changes are kept on the phone, shown
-straight away (the honeymoon portal and the site settings show them exactly as
-they will land), and sent by themselves, in order, the next time the app opens
-with a connection — "Sending 3 changes made offline…". To use it:
-
-1. Install the site to the home screen and open it once with a connection
-   (sign in to the admin, so the admin pages are saved too).
-2. Offline, use it as normal. The bar at the top says you are offline and how
-   many changes are waiting.
-3. Back online, open the app. The changes go up; if the session has expired
-   the bar says *Sign in to send* — sign in and they go. Anything the server
-   refuses is listed with the reason, under *Details*.
-
-Uploads, share links, archive restores and outside lookups (weather, driving
-times, flight details) still need a connection and say so.
-
-**Taking it with you.** A Today view built for one thumb, cached by a service
-worker so it opens with no signal; an emergency card with the local numbers as
+**Taking it with you.** A Today view built for one thumb, for the day ahead; an emergency card with the local numbers as
 tap-to-call buttons; a calendar you can subscribe to rather than download; a
 print sheet you can fold into a passport; and a documents folder for the
 passports, visas and insurance you would be sorry to be without.
@@ -394,7 +360,7 @@ passports, visas and insurance you would be sorry to be without.
 | Overview | Files |
 |---|---|
 | <img src="docs/images/honeymoon-dashboard.jpg" alt="The honeymoon overview: counts, the itinerary, a map of confirmed pins, what needs attention and rough costs"> | <img src="docs/images/honeymoon-files.jpg" alt="The Files tab: folders by kind and person, thumbnails, and warnings about a passport and a policy"> |
-| The whole trip on one page | Every travel document, checked against the dates and saved for offline |
+| The whole trip on one page | Every travel document, checked against the dates |
 
 | Guide | |
 |---|---|

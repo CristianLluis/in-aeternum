@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import type { DietaryEntry } from '@/lib/dietary';
-import { replayable } from '@/lib/outboxReplay';
 
 /**
  * Vendors — the photographer, the DJ, the planner.
@@ -55,7 +54,6 @@ export async function GET() {
     }
 }
 
-/** POST: create. Exported below through `replayable`, so a resend from the offline outbox is applied once. */
 async function create(request: Request) {
     try {
         const body = await request.json();
@@ -140,4 +138,4 @@ export async function DELETE(request: Request) {
     }
 }
 
-export const POST = replayable(create);
+export const POST = create;
